@@ -465,7 +465,10 @@ enum DashboardWidget {
   connectionStats,
   intranetIp,
   memoryInfo,
-  usageToday;
+  usageToday,
+  smartAnchor,
+  smartAnchorPath,
+  subscriptionAggregation;
 
   final List<SupportPlatform> platforms;
 

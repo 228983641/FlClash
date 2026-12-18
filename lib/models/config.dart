@@ -148,6 +148,9 @@ const List<DashboardWidget> defaultDashboardWidgets = [
   DashboardWidget.profiles,
   DashboardWidget.proxyGroups,
   DashboardWidget.connectionStats,
+  DashboardWidget.smartAnchor,
+  DashboardWidget.smartAnchorPath,
+  DashboardWidget.subscriptionAggregation,
 ];
 
 /// A phone starts without the VPN switch and the diagnostic cards, which stay
@@ -158,6 +161,9 @@ const List<DashboardWidget> androidDefaultDashboardWidgets = [
   DashboardWidget.outboundMode,
   DashboardWidget.profiles,
   DashboardWidget.proxyGroups,
+  DashboardWidget.smartAnchor,
+  DashboardWidget.smartAnchorPath,
+  DashboardWidget.subscriptionAggregation,
 ];
 
 /// The field default keeps the shared list because it must be const.

@@ -9374,6 +9374,504 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 inbound of this subscription was ignored. You can trust the subscription in its settings.} other{{count} inbounds of this subscription were ignored. You can trust the subscription in its settings.}}'**
   String ignoredInbounds(num count);
+
+  /// No description provided for @vpnPermissionDeniedTip.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN not authorized. Check Always-on VPN in Android settings.'**
+  String get vpnPermissionDeniedTip;
+
+  /// No description provided for @smartAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Anchor'**
+  String get smartAnchor;
+
+  /// No description provided for @smartAnchorDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Per-service country lock, anchor memory and purity ranking.'**
+  String get smartAnchorDesc;
+
+  /// No description provided for @subscriptionAggregation.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription Aggregation'**
+  String get subscriptionAggregation;
+
+  /// No description provided for @smartAnchorServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get smartAnchorServices;
+
+  /// No description provided for @smartAnchorDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get smartAnchorDiagnostics;
+
+  /// No description provided for @countryLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Country lock'**
+  String get countryLock;
+
+  /// No description provided for @countryLockNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No lock'**
+  String get countryLockNone;
+
+  /// No description provided for @countryLockSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Single country'**
+  String get countryLockSingle;
+
+  /// No description provided for @smartAnchorResetAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset anchor'**
+  String get smartAnchorResetAnchor;
+
+  /// No description provided for @smartAnchorProbeNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Probe now'**
+  String get smartAnchorProbeNow;
+
+  /// No description provided for @aggregationMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Aggregation mode'**
+  String get aggregationMode;
+
+  /// No description provided for @aggregationPrimaryOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary only'**
+  String get aggregationPrimaryOnly;
+
+  /// No description provided for @aggregationMergeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge all'**
+  String get aggregationMergeAll;
+
+  /// No description provided for @smartAnchorLockDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'No lock disables country filtering. A single-country lock limits candidates to that country; several countries allow candidates within those countries. Changing the locked countries clears the old anchor.'**
+  String get smartAnchorLockDesc;
+
+  /// No description provided for @smartAnchorAggregationDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Both modes add a unified group with all merged nodes. DNS always comes from the primary subscription only.'**
+  String get smartAnchorAggregationDesc;
+
+  /// No description provided for @smartAnchorSharedLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Share lock and anchor within the same company'**
+  String get smartAnchorSharedLock;
+
+  /// No description provided for @smartAnchorSharedLockDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Services from the same company share one set of locked countries and one anchor, so the login country and city stay consistent. Turn it off and each service can be set separately.'**
+  String get smartAnchorSharedLockDesc;
+
+  /// No description provided for @smartAnchorAutoFailover.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto failover'**
+  String get smartAnchorAutoFailover;
+
+  /// No description provided for @smartAnchorAutoFailoverDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When the node in use fails 2 consecutive probes, automatically switch to the next ranked node and never switch back. When off, a failing node is never switched away automatically.'**
+  String get smartAnchorAutoFailoverDesc;
+
+  /// No description provided for @smartAnchorPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Node path'**
+  String get smartAnchorPath;
+
+  /// No description provided for @smartAnchorPathDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Where each service group\'s nodes have moved, drawn as a schematic path.'**
+  String get smartAnchorPathDesc;
+
+  /// No description provided for @smartAnchorPathEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No path recorded yet. Enable a service in Smart Anchor settings and start the core; node moves will show up here and the Globe button will become available.'**
+  String get smartAnchorPathEmpty;
+
+  /// No description provided for @smartAnchorBackToAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to anchor'**
+  String get smartAnchorBackToAnchor;
+
+  /// No description provided for @smartAnchorPathClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear path'**
+  String get smartAnchorPathClear;
+
+  /// No description provided for @smartAnchorPathAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get smartAnchorPathAuto;
+
+  /// No description provided for @smartAnchorPathManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get smartAnchorPathManual;
+
+  /// No description provided for @smartAnchorPathStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get smartAnchorPathStart;
+
+  /// No description provided for @smartAnchorPathExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export image'**
+  String get smartAnchorPathExport;
+
+  /// No description provided for @smartAnchorSetAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Set current node as anchor'**
+  String get smartAnchorSetAnchor;
+
+  /// No description provided for @smartAnchorPathTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a record to set that node as anchor.'**
+  String get smartAnchorPathTapHint;
+
+  /// No description provided for @smartAnchorPathAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Anchor'**
+  String get smartAnchorPathAnchor;
+
+  /// No description provided for @smartAnchorReasonRegionBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Region blocked'**
+  String get smartAnchorReasonRegionBlocked;
+
+  /// No description provided for @smartAnchorReasonNetworkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Network failed'**
+  String get smartAnchorReasonNetworkFailed;
+
+  /// No description provided for @smartAnchorPathFromAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'From anchor'**
+  String get smartAnchorPathFromAnchor;
+
+  /// No description provided for @smartAnchorLastSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Last auto switch'**
+  String get smartAnchorLastSwitch;
+
+  /// No description provided for @smartAnchorSwitchFrozen.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto switch frozen after 3 switches in 10 minutes'**
+  String get smartAnchorSwitchFrozen;
+
+  /// No description provided for @smartAnchorNoUsableNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'No nodes currently meet the routing policy. Check the probe results.'**
+  String get smartAnchorNoUsableNodes;
+
+  /// No description provided for @smartAnchorSharedLockConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabling unifies every member\'s lock to the first member\'s setting; the previous settings will not be restored. Continue?'**
+  String get smartAnchorSharedLockConfirm;
+
+  /// No description provided for @smartAnchorUnlockConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the country lock and stop filtering nodes by country?'**
+  String get smartAnchorUnlockConfirm;
+
+  /// No description provided for @smartAnchorCountryPickerFootnote.
+  ///
+  /// In en, this message translates to:
+  /// **'Country codes outside this list can be entered on the service edit page.'**
+  String get smartAnchorCountryPickerFootnote;
+
+  /// No description provided for @smartAnchorInvalidCountryCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Country codes must be 2 letters, e.g. US, JP.'**
+  String get smartAnchorInvalidCountryCode;
+
+  /// No description provided for @smartAnchorCountryUS.
+  ///
+  /// In en, this message translates to:
+  /// **'United States'**
+  String get smartAnchorCountryUS;
+
+  /// No description provided for @smartAnchorCountrySG.
+  ///
+  /// In en, this message translates to:
+  /// **'Singapore'**
+  String get smartAnchorCountrySG;
+
+  /// No description provided for @smartAnchorCountryJP.
+  ///
+  /// In en, this message translates to:
+  /// **'Japan'**
+  String get smartAnchorCountryJP;
+
+  /// No description provided for @smartAnchorCountryHK.
+  ///
+  /// In en, this message translates to:
+  /// **'Hong Kong'**
+  String get smartAnchorCountryHK;
+
+  /// No description provided for @smartAnchorCountryKR.
+  ///
+  /// In en, this message translates to:
+  /// **'South Korea'**
+  String get smartAnchorCountryKR;
+
+  /// No description provided for @smartAnchorCountryTW.
+  ///
+  /// In en, this message translates to:
+  /// **'Taiwan'**
+  String get smartAnchorCountryTW;
+
+  /// No description provided for @smartAnchorCountryDE.
+  ///
+  /// In en, this message translates to:
+  /// **'Germany'**
+  String get smartAnchorCountryDE;
+
+  /// No description provided for @smartAnchorCountryGB.
+  ///
+  /// In en, this message translates to:
+  /// **'United Kingdom'**
+  String get smartAnchorCountryGB;
+
+  /// No description provided for @smartAnchorCountryNL.
+  ///
+  /// In en, this message translates to:
+  /// **'Netherlands'**
+  String get smartAnchorCountryNL;
+
+  /// No description provided for @smartAnchorDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting this service also clears its anchor and path records. Delete it?'**
+  String get smartAnchorDeleteConfirm;
+
+  /// No description provided for @smartAnchorClearPathConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all path records of this service group?'**
+  String get smartAnchorClearPathConfirm;
+
+  /// No description provided for @smartAnchorResetAnchorConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Resetting the anchor elects a new one next time. Reset it?'**
+  String get smartAnchorResetAnchorConfirm;
+
+  /// No description provided for @smartAnchorPrimarySubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary subscription'**
+  String get smartAnchorPrimarySubscription;
+
+  /// No description provided for @aggregationPrimaryOnlyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the primary subscription\'s groups and rules are kept; other subscriptions contribute nodes only.'**
+  String get aggregationPrimaryOnlyDesc;
+
+  /// No description provided for @aggregationMergeAllDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Same-name groups of the same type merge members; same-name groups of other types are renamed and kept; rules are concatenated primary-first and deduplicated.'**
+  String get aggregationMergeAllDesc;
+
+  /// No description provided for @smartAnchorAggregationLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load that subscription; aggregation was not enabled.'**
+  String get smartAnchorAggregationLoadFailed;
+
+  /// No description provided for @smartAnchorServiceAddedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Added. Enable it in the list.'**
+  String get smartAnchorServiceAddedHint;
+
+  /// No description provided for @smartAnchorInvalidRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules must be TYPE,value, e.g. GEOSITE,openai.'**
+  String get smartAnchorInvalidRule;
+
+  /// No description provided for @smartAnchorProbeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Probe finished, {count} nodes updated.'**
+  String smartAnchorProbeDone(Object count);
+
+  /// No description provided for @smartAnchorProbing.
+  ///
+  /// In en, this message translates to:
+  /// **'Probing…'**
+  String get smartAnchorProbing;
+
+  /// No description provided for @smartAnchorNoAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'No anchor yet'**
+  String get smartAnchorNoAnchor;
+
+  /// No description provided for @smartAnchorTrustSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe'**
+  String get smartAnchorTrustSafe;
+
+  /// No description provided for @smartAnchorTrustWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get smartAnchorTrustWatch;
+
+  /// No description provided for @smartAnchorTrustRisky.
+  ///
+  /// In en, this message translates to:
+  /// **'Risky'**
+  String get smartAnchorTrustRisky;
+
+  /// No description provided for @smartAnchorUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get smartAnchorUnknown;
+
+  /// No description provided for @smartAnchorPathGlobe.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe'**
+  String get smartAnchorPathGlobe;
+
+  /// No description provided for @smartAnchorGlobeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to rotate the globe'**
+  String get smartAnchorGlobeHint;
+
+  /// No description provided for @smartAnchorRegionFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Region filter'**
+  String get smartAnchorRegionFilter;
+
+  /// No description provided for @smartAnchorRegionBlacklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Blacklist'**
+  String get smartAnchorRegionBlacklist;
+
+  /// No description provided for @smartAnchorRegionWhitelist.
+  ///
+  /// In en, this message translates to:
+  /// **'Whitelist'**
+  String get smartAnchorRegionWhitelist;
+
+  /// No description provided for @smartAnchorRegionBlacklistDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked regions are banned for this service.'**
+  String get smartAnchorRegionBlacklistDesc;
+
+  /// No description provided for @smartAnchorRegionWhitelistDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Only checked regions are used for this service.'**
+  String get smartAnchorRegionWhitelistDesc;
+
+  /// No description provided for @smartAnchorRegionUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported'**
+  String get smartAnchorRegionUnsupported;
+
+  /// No description provided for @smartAnchorRegionReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to detected'**
+  String get smartAnchorRegionReset;
+
+  /// No description provided for @smartAnchorRegionFootnote.
+  ///
+  /// In en, this message translates to:
+  /// **'Regions follow the node\'s egress country. Unprobed nodes are not filtered; with an empty blacklist the detected unsupported regions apply automatically.'**
+  String get smartAnchorRegionFootnote;
+
+  /// No description provided for @smartAnchorRegionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No regions to list yet. Probe nodes first.'**
+  String get smartAnchorRegionEmpty;
+
+  /// No description provided for @smartAnchorRegionCountBlacklist.
+  ///
+  /// In en, this message translates to:
+  /// **'Blacklist: {count} regions'**
+  String smartAnchorRegionCountBlacklist(Object count);
+
+  /// No description provided for @smartAnchorRegionCountWhitelist.
+  ///
+  /// In en, this message translates to:
+  /// **'Whitelist: {count} regions'**
+  String smartAnchorRegionCountWhitelist(Object count);
+
+  /// No description provided for @smartAnchorRegionAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (detected unsupported regions)'**
+  String get smartAnchorRegionAuto;
+
+  /// No description provided for @smartAnchorStrictMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict country lock'**
+  String get smartAnchorStrictMode;
+
+  /// No description provided for @smartAnchorStrictModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Use only nodes with fresh, verified regions. Block this service when no eligible node remains.'**
+  String get smartAnchorStrictModeDesc;
 }
 
 class _AppLocalizationsDelegate

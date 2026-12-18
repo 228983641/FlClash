@@ -5399,4 +5399,287 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get vpnPermissionDeniedTip =>
+      'VPN non autorisé. Vérifiez le réglage VPN permanent.';
+
+  @override
+  String get smartAnchor => 'Smart Anchor';
+
+  @override
+  String get smartAnchorDesc =>
+      'Per-service country lock, anchor memory and purity ranking.';
+
+  @override
+  String get subscriptionAggregation => 'Subscription Aggregation';
+
+  @override
+  String get smartAnchorServices => 'Services';
+
+  @override
+  String get smartAnchorDiagnostics => 'Diagnostics';
+
+  @override
+  String get countryLock => 'Country lock';
+
+  @override
+  String get countryLockNone => 'No lock';
+
+  @override
+  String get countryLockSingle => 'Single country';
+
+  @override
+  String get smartAnchorResetAnchor => 'Reset anchor';
+
+  @override
+  String get smartAnchorProbeNow => 'Probe now';
+
+  @override
+  String get aggregationMode => 'Aggregation mode';
+
+  @override
+  String get aggregationPrimaryOnly => 'Primary only';
+
+  @override
+  String get aggregationMergeAll => 'Merge all';
+
+  @override
+  String get smartAnchorLockDesc =>
+      'Sans verrouillage, aucun filtre par pays n’est appliqué. Un seul pays limite les candidats à ce pays ; plusieurs pays autorisent les candidats des pays sélectionnés. Modifier les pays efface l’ancien point d’ancrage.';
+
+  @override
+  String get smartAnchorAggregationDesc =>
+      'Both modes add a unified group with all merged nodes. DNS always comes from the primary subscription only.';
+
+  @override
+  String get smartAnchorSharedLock =>
+      'Share lock and anchor within the same company';
+
+  @override
+  String get smartAnchorSharedLockDesc =>
+      'Services from the same company share one set of locked countries and one anchor, so the login country and city stay consistent. Turn it off and each service can be set separately.';
+
+  @override
+  String get smartAnchorAutoFailover => 'Auto failover';
+
+  @override
+  String get smartAnchorAutoFailoverDesc =>
+      'When the node in use fails 2 consecutive probes, automatically switch to the next ranked node and never switch back. When off, a failing node is never switched away automatically.';
+
+  @override
+  String get smartAnchorPath => 'Node path';
+
+  @override
+  String get smartAnchorPathDesc =>
+      'Where each service group\'s nodes have moved, drawn as a schematic path.';
+
+  @override
+  String get smartAnchorPathEmpty =>
+      'No path recorded yet. Use a service for a while and its node moves will show up here.';
+
+  @override
+  String get smartAnchorBackToAnchor => 'Back to anchor';
+
+  @override
+  String get smartAnchorPathClear => 'Clear path';
+
+  @override
+  String get smartAnchorPathAuto => 'Auto';
+
+  @override
+  String get smartAnchorPathManual => 'Manual';
+
+  @override
+  String get smartAnchorPathStart => 'Start';
+
+  @override
+  String get smartAnchorPathExport => 'Export image';
+
+  @override
+  String get smartAnchorSetAnchor => 'Set current node as anchor';
+
+  @override
+  String get smartAnchorPathTapHint =>
+      'Tap a record to set that node as anchor.';
+
+  @override
+  String get smartAnchorPathAnchor => 'Anchor';
+
+  @override
+  String get smartAnchorReasonRegionBlocked => 'Region blocked';
+
+  @override
+  String get smartAnchorReasonNetworkFailed => 'Network failed';
+
+  @override
+  String get smartAnchorPathFromAnchor => 'From anchor';
+
+  @override
+  String get smartAnchorLastSwitch => 'Last auto switch';
+
+  @override
+  String get smartAnchorSwitchFrozen =>
+      'Auto switch frozen after 3 switches in 10 minutes';
+
+  @override
+  String get smartAnchorNoUsableNodes =>
+      'Aucun nœud ne satisfait actuellement la politique de routage. Consultez les résultats des tests.';
+
+  @override
+  String get smartAnchorSharedLockConfirm =>
+      'Enabling unifies every member\'s lock to the first member\'s setting; the previous settings will not be restored. Continue?';
+
+  @override
+  String get smartAnchorUnlockConfirm =>
+      'Supprimer le verrouillage et ne plus filtrer les nœuds par pays ?';
+
+  @override
+  String get smartAnchorCountryPickerFootnote =>
+      'Country codes outside this list can be entered on the service edit page.';
+
+  @override
+  String get smartAnchorInvalidCountryCode =>
+      'Country codes must be 2 letters, e.g. US, JP.';
+
+  @override
+  String get smartAnchorCountryUS => 'United States';
+
+  @override
+  String get smartAnchorCountrySG => 'Singapore';
+
+  @override
+  String get smartAnchorCountryJP => 'Japan';
+
+  @override
+  String get smartAnchorCountryHK => 'Hong Kong';
+
+  @override
+  String get smartAnchorCountryKR => 'South Korea';
+
+  @override
+  String get smartAnchorCountryTW => 'Taiwan';
+
+  @override
+  String get smartAnchorCountryDE => 'Germany';
+
+  @override
+  String get smartAnchorCountryGB => 'United Kingdom';
+
+  @override
+  String get smartAnchorCountryNL => 'Netherlands';
+
+  @override
+  String get smartAnchorDeleteConfirm =>
+      'Deleting this service also clears its anchor and path records. Delete it?';
+
+  @override
+  String get smartAnchorClearPathConfirm =>
+      'Clear all path records of this service group?';
+
+  @override
+  String get smartAnchorResetAnchorConfirm =>
+      'Resetting the anchor elects a new one next time. Reset it?';
+
+  @override
+  String get smartAnchorPrimarySubscription => 'Primary subscription';
+
+  @override
+  String get aggregationPrimaryOnlyDesc =>
+      'Only the primary subscription\'s groups and rules are kept; other subscriptions contribute nodes only.';
+
+  @override
+  String get aggregationMergeAllDesc =>
+      'Same-name groups of the same type merge members; same-name groups of other types are renamed and kept; rules are concatenated primary-first and deduplicated.';
+
+  @override
+  String get smartAnchorAggregationLoadFailed =>
+      'Failed to load that subscription; aggregation was not enabled.';
+
+  @override
+  String get smartAnchorServiceAddedHint => 'Added. Enable it in the list.';
+
+  @override
+  String get smartAnchorInvalidRule =>
+      'Rules must be TYPE,value, e.g. GEOSITE,openai.';
+
+  @override
+  String smartAnchorProbeDone(Object count) {
+    return 'Probe finished, $count nodes updated.';
+  }
+
+  @override
+  String get smartAnchorProbing => 'Probing…';
+
+  @override
+  String get smartAnchorNoAnchor => 'No anchor yet';
+
+  @override
+  String get smartAnchorTrustSafe => 'Safe';
+
+  @override
+  String get smartAnchorTrustWatch => 'Watch';
+
+  @override
+  String get smartAnchorTrustRisky => 'Risky';
+
+  @override
+  String get smartAnchorUnknown => 'Unknown';
+
+  @override
+  String get smartAnchorPathGlobe => 'Globe';
+
+  @override
+  String get smartAnchorGlobeHint => 'Drag to rotate the globe';
+
+  @override
+  String get smartAnchorRegionFilter => 'Region filter';
+
+  @override
+  String get smartAnchorRegionBlacklist => 'Blacklist';
+
+  @override
+  String get smartAnchorRegionWhitelist => 'Whitelist';
+
+  @override
+  String get smartAnchorRegionBlacklistDesc =>
+      'Checked regions are banned for this service.';
+
+  @override
+  String get smartAnchorRegionWhitelistDesc =>
+      'Only checked regions are used for this service.';
+
+  @override
+  String get smartAnchorRegionUnsupported => 'Unsupported';
+
+  @override
+  String get smartAnchorRegionReset => 'Reset to detected';
+
+  @override
+  String get smartAnchorRegionFootnote =>
+      'Regions follow the node\'s egress country. Unprobed nodes are not filtered; with an empty blacklist the detected unsupported regions apply automatically.';
+
+  @override
+  String get smartAnchorRegionEmpty =>
+      'No regions to list yet. Probe nodes first.';
+
+  @override
+  String smartAnchorRegionCountBlacklist(Object count) {
+    return 'Blacklist: $count regions';
+  }
+
+  @override
+  String smartAnchorRegionCountWhitelist(Object count) {
+    return 'Whitelist: $count regions';
+  }
+
+  @override
+  String get smartAnchorRegionAuto => 'Auto (detected unsupported regions)';
+
+  @override
+  String get smartAnchorStrictMode => 'Verrouillage strict du pays';
+
+  @override
+  String get smartAnchorStrictModeDesc =>
+      'Utiliser uniquement les nœuds dont la région est vérifiée et récente. Bloquer ce service si aucun nœud admissible ne reste.';
 }

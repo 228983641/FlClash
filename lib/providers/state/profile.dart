@@ -120,27 +120,54 @@ Future<String?> profileMatchTarget(Ref ref, int profileId) async {
 @riverpod
 ProfileOverrides profileOverrides(Ref ref, int? profileId) {
   final profile = ref.watch(profileProvider(profileId));
+  // Every URL profile can be a proxy/provider source for the running config.
+  // Keep their hosts out of fake-ip so subscription fetches do not resolve
+  // through the reserved fake address range.
+  final subscriptionHosts = {
+    for (final item in ref.watch(profilesProvider))
+      if (item.type == ProfileType.url)
+        ?item.url.webUri?.host.trim().toLowerCase(),
+  }..removeWhere((host) => host.isEmpty);
   return profile?.type == ProfileType.custom
       ? ref.watch(
-          patchClashConfigProvider.select(
-            (state) => profile!.overrides.overAppTun(
+          patchClashConfigProvider.select((state) {
+            final own = profile!.overrides.overAppTun(
               state.tunOverride,
               state.tunOverrideKeys,
-            ),
-          ),
+            );
+            final fakeIpFilter = {
+              ...own.dns.fakeIpFilter,
+              ...subscriptionHosts,
+            }.toList();
+            return own.copyWith(
+              dns: own.dns.copyWith(fakeIpFilter: fakeIpFilter),
+              dnsOverrideKeys: {
+                ...own.dnsOverrideKeys,
+                if (subscriptionHosts.isNotEmpty) DnsOverrideKey.fakeIpFilter,
+              },
+            );
+          }),
         )
       : ref.watch(
-          patchClashConfigProvider.select(
-            (state) => ProfileOverrides(
+          patchClashConfigProvider.select((state) {
+            final dnsOverrideKeys = state.dnsOverrideKeys.intersection(
+              DnsOverrideKey.normalProfileKeys,
+            );
+            final fakeIpFilter = {
+              ...state.dns.fakeIpFilter,
+              ...subscriptionHosts,
+            }.toList();
+            return ProfileOverrides(
               tailscaleDialerProxy: profile?.overrides.tailscaleDialerProxy,
-              dns: state.dns,
-              dnsOverrideKeys: state.dnsOverrideKeys.intersection(
-                DnsOverrideKey.normalProfileKeys,
-              ),
+              dns: state.dns.copyWith(fakeIpFilter: fakeIpFilter),
+              dnsOverrideKeys: {
+                ...dnsOverrideKeys,
+                if (subscriptionHosts.isNotEmpty) DnsOverrideKey.fakeIpFilter,
+              },
               tun: state.tunOverride,
               tunOverrideKeys: state.tunOverrideKeys,
-            ),
-          ),
+            );
+          }),
         );
 }
 
