@@ -87,6 +87,17 @@ const delayTimedOutValue = -1;
 
 const probeTimeoutDuration = Duration(seconds: 10);
 
+/// Per-node budget of a delay screening pass (two-stage delay tests).
+const delayScreenTimeoutCap = Duration(seconds: 2);
+
+/// Smart failover needs two fresh route verdicts for a confirmation window.
+const smartAnchorMonitorInterval = Duration(seconds: 10);
+
+/// Health checks only corroborate the current route and its top standbys.
+const smartAnchorHealthTimeout = Duration(seconds: 3);
+
+const cloudflareTraceUrl = 'https://www.cloudflare.com/cdn-cgi/trace';
+
 /// Spans a config load, whose providers, rule sets and url-test picks land
 /// over a few seconds, so a route moving with each costs one probe more.
 const probeThrottleDuration = Duration(seconds: 5);

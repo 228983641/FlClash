@@ -7,6 +7,7 @@ typedef BuiltProfile = ({
   ConfigCounts counts,
   SetupBase? base,
   int ignoredInbounds,
+  Map<String, String> sanitizedSelectedMap,
 });
 
 class _SetupProfileBuilder {
@@ -24,6 +25,8 @@ class _SetupProfileBuilder {
   }) async {
     final core = _core();
     final profileId = setupState.profileId;
+    final selectedMap = _ref.read(selectedMapProvider);
+    var sanitizedSelectedMap = selectedMap;
     final defaultUA = globalState.packageInfo.ua;
     final isCustom = setupState.profileType == ProfileType.custom;
     final scriptContent = isCustom ? null : await setupState.script?.content;
@@ -38,7 +41,17 @@ class _SetupProfileBuilder {
       throw StateError('Missing profile script');
     }
     final hasScript = scriptContent?.isNotEmpty == true;
-    final profileBase = profileId != null && !isCustom && !hasScript && !full
+    final smartAnchorInput = await _ref
+        .read(smartAnchorProvider.notifier)
+        .refreshAggregationSources();
+    // Compact bases omit proxies and groups. Ranking must see the primary
+    // subscription too, including when no aggregation source is selected.
+    final profileBase =
+        profileId != null &&
+            !isCustom &&
+            !hasScript &&
+            !full &&
+            !smartAnchorInput.hasWork
         ? await core.getProfileBase(profileId)
         : null;
     Map<String, dynamic> rawConfig = isCustom
@@ -64,6 +77,57 @@ class _SetupProfileBuilder {
     }
     if (hasScript) {
       rawConfig = await handleEvaluate(scriptContent!, rawConfig);
+    }
+    if (!isCustom && smartAnchorInput.hasWork) {
+      final enabledServices = smartAnchorInput.services.where(
+        (service) => service.isEnabled,
+      );
+      final built = await PerfTrace.time(
+        'build-smart-config',
+        () async => buildSmartConfigWithRanking(
+          rawConfig,
+          smartAnchorInput,
+          delays: flattenDelays(
+            _ref.read(delayDataSourceProvider)
+          ),
+        ),
+        detail:
+            'sources=${smartAnchorInput.aggregationSources.length} services=${enabledServices.length}',
+      );
+      rawConfig = built.config;
+      sanitizedSelectedMap = sanitizeSelectedMap(
+        smartAnchorInput.services,
+        built.rankedByService,
+        selectedMap,
+        qualifiedByService: built.qualifiedByService,
+      );
+      final mergeSummary = built.mergeSummary;
+      if (mergeSummary != null) {
+        commonPrint.log(
+          saMergeSummaryLine(
+            sources: mergeSummary.sources,
+            proxiesIn: mergeSummary.proxiesIn,
+            proxiesOut: mergeSummary.proxiesOut,
+            pruned: mergeSummary.pruned,
+          ),
+        );
+      }
+      for (final ambiguous in built.ambiguousStripped) {
+        commonPrint.log(
+          saStrippedAmbiguousLine(
+            name: ambiguous.name,
+            candidates: ambiguous.candidates,
+          ),
+        );
+      }
+      for (final entry in sanitizedSelectedMap.entries) {
+        final before = selectedMap[entry.key];
+        if (before != null && before != entry.value) {
+          commonPrint.log(
+            saSanitizeLine(groupName: entry.key, from: before, to: entry.value),
+          );
+        }
+      }
     }
     final directory = await appPath.profilesPath;
     final hasCustomExit =
@@ -124,6 +188,7 @@ class _SetupProfileBuilder {
           ? null
           : SetupBase(path: profileBase.path, overlay: res.overlay ?? const {}),
       ignoredInbounds: ignoredInbounds,
+      sanitizedSelectedMap: sanitizedSelectedMap,
     );
   }
 

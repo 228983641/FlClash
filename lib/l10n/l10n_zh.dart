@@ -5055,4 +5055,267 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get vpnPermissionDeniedTip => 'VPN 未授权。请检查系统的“始终开启 VPN”设置。';
+
+  @override
+  String get smartAnchor => '智能锚点';
+
+  @override
+  String get smartAnchorDesc => '业务锁国、锚点记忆与纯净度排序。';
+
+  @override
+  String get subscriptionAggregation => '订阅聚合';
+
+  @override
+  String get smartAnchorServices => '业务';
+
+  @override
+  String get smartAnchorDiagnostics => '诊断';
+
+  @override
+  String get countryLock => '锁国';
+
+  @override
+  String get countryLockNone => '不限';
+
+  @override
+  String get countryLockSingle => '单国';
+
+  @override
+  String get smartAnchorResetAnchor => '重置锚点';
+
+  @override
+  String get smartAnchorProbeNow => '立即探测';
+
+  @override
+  String get aggregationMode => '聚合模式';
+
+  @override
+  String get aggregationPrimaryOnly => '主订阅模式';
+
+  @override
+  String get aggregationMergeAll => '全部合并模式';
+
+  @override
+  String get smartAnchorLockDesc =>
+      '不限表示不按国家过滤。单国锁仅允许该国家的候选节点；多国锁允许在所选国家内选择。修改锁国会清空旧锚点。';
+
+  @override
+  String get smartAnchorAggregationDesc =>
+      '两种模式都会额外生成一个聚合全部节点统一组，DNS 两种模式都只用主订阅的。';
+
+  @override
+  String get smartAnchorSharedLock => '同公司共用锁国与锚点';
+
+  @override
+  String get smartAnchorSharedLockDesc =>
+      '同公司不同业务共用同一组锁国国家与同一个锚点，登录国家与城市保持一致；关闭后各业务可分别设置。';
+
+  @override
+  String get smartAnchorAutoFailover => '自动切换';
+
+  @override
+  String get smartAnchorAutoFailoverDesc =>
+      '在用节点连续 2 次探测失败时自动切到下一顺位，且不回切；关闭后故障节点不会自动切换。';
+
+  @override
+  String get smartAnchorPath => '节点位置路径';
+
+  @override
+  String get smartAnchorPathDesc => '各服务组的节点位置变化示意图。';
+
+  @override
+  String get smartAnchorPathEmpty =>
+      '暂无路径记录。请在智能分流设置中开启业务并启动核心，节点位置变化后会画在这里，地球按钮随之可用。';
+
+  @override
+  String get smartAnchorBackToAnchor => '回到锚点';
+
+  @override
+  String get smartAnchorPathClear => '清除路径';
+
+  @override
+  String get smartAnchorPathAuto => '自动';
+
+  @override
+  String get smartAnchorPathManual => '手动';
+
+  @override
+  String get smartAnchorPathStart => '开始';
+
+  @override
+  String get smartAnchorPathExport => '导出图片';
+
+  @override
+  String get smartAnchorSetAnchor => '设当前节点为锚点';
+
+  @override
+  String get smartAnchorPathTapHint => '轻点一条记录可将其节点设为锚点。';
+
+  @override
+  String get smartAnchorPathAnchor => '锚点';
+
+  @override
+  String get smartAnchorReasonRegionBlocked => '地区封锁';
+
+  @override
+  String get smartAnchorReasonNetworkFailed => '网络失败';
+
+  @override
+  String get smartAnchorPathFromAnchor => '距锚点';
+
+  @override
+  String get smartAnchorLastSwitch => '最近一次自动切换';
+
+  @override
+  String get smartAnchorSwitchFrozen => '10 分钟内已切换 3 次，自动切换已冻结';
+
+  @override
+  String get smartAnchorNoUsableNodes => '暂无满足当前路由策略的节点，请检查探测结果。';
+
+  @override
+  String get smartAnchorSharedLockConfirm =>
+      '开启后，组内各业务的锁国会被统一为第一个业务的设置，原有设置不会恢复。确定开启吗？';
+
+  @override
+  String get smartAnchorUnlockConfirm => '确定取消锁国，并停止按国家过滤节点吗？';
+
+  @override
+  String get smartAnchorCountryPickerFootnote => '列表外的国家代码可在业务编辑页中输入。';
+
+  @override
+  String get smartAnchorInvalidCountryCode => '国家代码须为 2 位字母，如 US、JP。';
+
+  @override
+  String get smartAnchorCountryUS => '美国';
+
+  @override
+  String get smartAnchorCountrySG => '新加坡';
+
+  @override
+  String get smartAnchorCountryJP => '日本';
+
+  @override
+  String get smartAnchorCountryHK => '香港';
+
+  @override
+  String get smartAnchorCountryKR => '韩国';
+
+  @override
+  String get smartAnchorCountryTW => '台湾';
+
+  @override
+  String get smartAnchorCountryDE => '德国';
+
+  @override
+  String get smartAnchorCountryGB => '英国';
+
+  @override
+  String get smartAnchorCountryNL => '荷兰';
+
+  @override
+  String get smartAnchorDeleteConfirm => '删除该业务后，其锚点和路径记录也会一并清除。确定删除吗？';
+
+  @override
+  String get smartAnchorClearPathConfirm => '清除该服务组的全部路径记录吗？';
+
+  @override
+  String get smartAnchorResetAnchorConfirm => '重置锚点后，下次将重新选举锚点。确定重置吗？';
+
+  @override
+  String get smartAnchorPrimarySubscription => '主订阅';
+
+  @override
+  String get aggregationPrimaryOnlyDesc => '仅保留主订阅的分组与规则，其他订阅只提供节点。';
+
+  @override
+  String get aggregationMergeAllDesc => '同名同类型组合并成员，同名不同类型组改名后保留；规则按主订阅在前拼接去重。';
+
+  @override
+  String get smartAnchorAggregationLoadFailed => '拉取该订阅失败，未启用聚合。';
+
+  @override
+  String get smartAnchorServiceAddedHint => '已添加，请在列表中开启。';
+
+  @override
+  String get smartAnchorInvalidRule => '规则格式须为 类型,值，如 GEOSITE,openai。';
+
+  @override
+  String smartAnchorProbeDone(Object count) {
+    return '探测完成，更新了 $count 个节点。';
+  }
+
+  @override
+  String get smartAnchorProbing => '探测中…';
+
+  @override
+  String get smartAnchorNoAnchor => '暂无锚点';
+
+  @override
+  String get smartAnchorTrustSafe => '放心';
+
+  @override
+  String get smartAnchorTrustWatch => '留意';
+
+  @override
+  String get smartAnchorTrustRisky => '高危';
+
+  @override
+  String get smartAnchorUnknown => '未知';
+
+  @override
+  String get smartAnchorPathGlobe => '地球';
+
+  @override
+  String get smartAnchorGlobeHint => '拖动可旋转地球';
+
+  @override
+  String get smartAnchorRegionFilter => '地区过滤';
+
+  @override
+  String get smartAnchorRegionBlacklist => '黑名单';
+
+  @override
+  String get smartAnchorRegionWhitelist => '白名单';
+
+  @override
+  String get smartAnchorRegionBlacklistDesc => '勾选的地区将对该业务禁用。';
+
+  @override
+  String get smartAnchorRegionWhitelistDesc => '该业务只使用勾选的地区。';
+
+  @override
+  String get smartAnchorRegionUnsupported => '不支持';
+
+  @override
+  String get smartAnchorRegionReset => '恢复为自动检测';
+
+  @override
+  String get smartAnchorRegionFootnote =>
+      '地区按节点出口国家判断。未探测的节点不受过滤影响；黑名单为空时，自动沿用已探测到的不支持地区。';
+
+  @override
+  String get smartAnchorRegionEmpty => '暂无可列出的地区，请先探测节点。';
+
+  @override
+  String smartAnchorRegionCountBlacklist(Object count) {
+    return '黑名单：$count 个地区';
+  }
+
+  @override
+  String smartAnchorRegionCountWhitelist(Object count) {
+    return '白名单：$count 个地区';
+  }
+
+  @override
+  String get smartAnchorRegionAuto => '自动（已探测到的不支持地区）';
+
+  @override
+  String get smartAnchorStrictMode => '严格锁国';
+
+  @override
+  String get smartAnchorStrictModeDesc =>
+      '仅使用地区证据有效的合格节点；地区未知、证据过期或无合格节点时阻断该业务。';
 }

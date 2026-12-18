@@ -310,12 +310,22 @@ class _SetupConfigApplier {
           return built;
         }, title: 'build profile');
         profileFailed = realProfile == null;
+        final rawSelectedMap = _ref.read(selectedMapProvider);
+        final sanitizedSelectedMap =
+            realProfile?.sanitizedSelectedMap ?? rawSelectedMap;
+        final selectionDiffers = !mapEquals(
+          sanitizedSelectedMap,
+          rawSelectedMap,
+        );
         final SetupParams setupParams;
         final AppliedConfig onceApplied;
         try {
           setupParams = _ref
               .read(setupParamsProvider)
-              .copyWith(base: realProfile?.base);
+              .copyWith(
+                base: realProfile?.base,
+                selectedMap: sanitizedSelectedMap,
+              );
           onceApplied = switch ((setupState, realProfile)) {
             (final state?, final built?) => AppliedRunning(built.md5, (
               counts: built.counts,
@@ -325,7 +335,7 @@ class _SetupConfigApplier {
           };
           if (onceApplied case AppliedRunning(
             :final md5,
-          ) when md5 == globalState.lastConfigMd5 && !force) {
+          ) when md5 == globalState.lastConfigMd5 && !force && !selectionDiffers) {
             unchanged = onceApplied;
             return;
           }
@@ -349,6 +359,24 @@ class _SetupConfigApplier {
             handoffFailure = (e, s);
           }
           rethrow;
+        }
+        if (!profileFailed && selectionDiffers && profile != null) {
+          final profileId = profile.id;
+          _ref
+              .read(profilesProvider.notifier)
+              .updateProfile(
+                profileId,
+                (latest) {
+                  final selections = Map<String, String>.of(latest.selectedMap);
+                  for (final entry in sanitizedSelectedMap.entries) {
+                    if (entry.value != rawSelectedMap[entry.key] &&
+                        selections[entry.key] == rawSelectedMap[entry.key]) {
+                      selections[entry.key] = entry.value;
+                    }
+                  }
+                  return latest.copyWith(selectedMap: selections);
+                },
+              );
         }
         await _recordApplied(onceApplied, onUpdated: onUpdated);
       },

@@ -5,6 +5,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/smart_anchor.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/custom/custom.dart';
@@ -17,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'add.dart';
 import 'edit.dart';
 import 'preview.dart';
+import '../smart_anchor_aggregation.dart';
 
 Future<void> syncProfile(WidgetRef ref, Profile profile) async {
   await globalState.loadingRun(() async {
@@ -113,6 +115,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
               currentProfileId: state.currentProfileId,
               spacing: spacing,
               revealsSelected: !picker,
+              showAggregation: !picker,
             ),
           ),
         );
@@ -127,12 +130,14 @@ class _ProfilesGrid extends ConsumerStatefulWidget {
     required this.currentProfileId,
     required this.spacing,
     required this.revealsSelected,
+    this.showAggregation = false,
   });
 
   final List<Profile> profiles;
   final int? currentProfileId;
   final double spacing;
   final bool revealsSelected;
+  final bool showAggregation;
 
   @override
   ConsumerState<_ProfilesGrid> createState() => _ProfilesGridState();
@@ -153,7 +158,7 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
   EdgeInsets get _padding => EdgeInsets.only(
     left: _horizontalPadding,
     right: _horizontalPadding,
-    top: context.contentTopPadding,
+    top: widget.showAggregation ? widget.spacing : context.contentTopPadding,
     bottom: 16 + context.bottomInset,
   );
 
@@ -231,6 +236,7 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
         key: ValueKey(profile.id),
         profile: profile,
         groupValue: widget.currentProfileId,
+        showAggregationCheckbox: widget.showAggregation,
         onChanged: (profileId) {
           ref.read(currentProfileIdProvider.notifier).value = profileId;
         },
@@ -268,7 +274,26 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
           context,
           initialScrollOffset: _initialOffset(constraints.biggest),
         );
-        return grid;
+        if (!widget.showAggregation) {
+          return grid;
+        }
+        final maxCardHeight = constraints.maxHeight.isFinite
+            ? constraints.maxHeight * 0.5
+            : 400.0;
+        return Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: context.contentTopPadding),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: maxCardHeight),
+                child: const SingleChildScrollView(
+                  child: SmartAnchorAggregationCard(),
+                ),
+              ),
+            ),
+            Expanded(child: grid),
+          ],
+        );
       },
     );
   }
@@ -277,12 +302,14 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
 class ProfileItem extends ConsumerWidget {
   final Profile profile;
   final int? groupValue;
+  final bool showAggregationCheckbox;
   final void Function(int? value) onChanged;
 
   const ProfileItem({
     super.key,
     required this.profile,
     required this.groupValue,
+    this.showAggregationCheckbox = false,
     required this.onChanged,
   });
 
@@ -491,6 +518,15 @@ class ProfileItem extends ConsumerWidget {
     final isUpdating = ref.watch(isUpdatingProvider(profile.updatingKey));
     final subscriptionInfo = _subscriptionInfo;
     final isSelected = profile.id == groupValue;
+    final smartInput = ref.watch(smartAnchorProvider);
+    final showAggregationCheckbox =
+        this.showAggregationCheckbox &&
+        smartInput.aggregationEnabled &&
+        !isSelected &&
+        profile.type != ProfileType.custom;
+    final isAggregationSource = smartInput.aggregationSources.any(
+      (source) => source.sourceId == 'profile:${profile.id}',
+    );
     return ContextMenuRegion(
       menuBuilder: isUpdating ? null : (context) => _menuItems(context, ref),
       child: Card(
@@ -507,6 +543,21 @@ class ProfileItem extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 8,
             children: [
+              if (showAggregationCheckbox)
+                Checkbox(
+                  value: isAggregationSource,
+                  onChanged: (value) {
+                    if (value == null) {
+                      return;
+                    }
+                    toggleAggregationSource(
+                      ref,
+                      context.appLocalizations,
+                      profile,
+                      value,
+                    );
+                  },
+                ),
               if (profile.type == ProfileType.custom)
                 _GroupsCountChip(profileId: profile.id)
               else

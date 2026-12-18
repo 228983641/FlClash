@@ -23,6 +23,7 @@ part 'mitm_modules.dart';
 part 'profiles.dart';
 part 'rules.dart';
 part 'scripts.dart';
+part 'smart_anchor.dart';
 part 'table_ext.dart';
 
 @DriftDatabase(
@@ -39,6 +40,7 @@ part 'table_ext.dart';
     ProxyDialers,
     IpQualities,
     MitmModules,
+    SmartAnchorRecords,
   ],
   daos: [
     ProfilesDao,
@@ -52,6 +54,7 @@ part 'table_ext.dart';
     ProxyDialersDao,
     IpQualitiesDao,
     MitmModulesDao,
+    SmartAnchorDao,
   ],
 )
 class Database extends _$Database {
@@ -70,7 +73,7 @@ class Database extends _$Database {
   static Future<String> _appDatabasePath() => appPath.databasePath;
 
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 28;
 
   static QueryExecutor _openFile(File file) {
     return NativeDatabase.createInBackground(
@@ -247,6 +250,9 @@ class Database extends _$Database {
         }
         if (from < 27) {
           await _addColumnIfMissing(m, profiles, profiles.trustInbounds);
+        }
+        if (from < 28) {
+          await _createTableIfMissing(m, smartAnchorRecords);
         }
       }),
       beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
