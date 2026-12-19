@@ -20,7 +20,81 @@ class _EmptyPoolSmartAnchor extends SmartAnchor {
   SmartAnchorInput build() => input;
 }
 
+Future<String> _pumpSamplingScenario(
+  WidgetTester tester, {
+  required bool isStarted,
+  required String? node,
+}) async {
+  final service = defaultServiceToggles.first.copyWith(isEnabled: true);
+  final input = SmartAnchorInput(services: [service]);
+  await tester.pumpWidget(
+    TestApp(
+      includeNavigatorKey: false,
+      locale: const Locale('en'),
+      overrides: [
+        smartAnchorProvider.overrideWith(() => _EmptyPoolSmartAnchor(input)),
+        isStartProvider.overrideWithValue(isStarted),
+        groupsProvider.overrideWithValue([
+          if (node != null)
+            Group(
+              type: GroupType.Selector,
+              name: smartGroupName(service),
+              now: node,
+              all: [Proxy(name: node, type: 'vless')],
+            ),
+        ]),
+      ],
+      child: const SmartAnchorSettingsView(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return service.displayName;
+}
+
 void main() {
+  testWidgets('paused proxy explains why a stale node cannot be sampled', (
+    tester,
+  ) async {
+    await _pumpSamplingScenario(tester, isStarted: false, node: 'local-node');
+    expect(find.text('Download sampling unavailable'), findsOneWidget);
+    expect(
+      find.text('Start the proxy, then select a service node.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Sample download rate:'), findsNothing);
+  });
+
+  for (final node in [null, '', 'DIRECT', 'REJECT', 'REJECT-DROP']) {
+    testWidgets('running proxy explains unavailable rate for node $node', (
+      tester,
+    ) async {
+      await _pumpSamplingScenario(tester, isStarted: true, node: node);
+      expect(find.text('Download sampling unavailable'), findsOneWidget);
+      expect(find.textContaining('Select a proxy node'), findsOneWidget);
+      expect(find.textContaining('Insufficient samples'), findsNothing);
+      expect(find.textContaining('Sample download rate:'), findsNothing);
+    });
+  }
+
+  testWidgets('running proxy shows real-node empty quality and sampling entry', (
+    tester,
+  ) async {
+    final service = await _pumpSamplingScenario(
+      tester,
+      isStarted: true,
+      node: 'local-node',
+    );
+    expect(find.text('Download sampling unavailable'), findsNothing);
+    expect(find.textContaining('Insufficient samples (0/3)'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Sample download rate: $service'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Sample download rate: $service'), findsOneWidget);
+  });
+
   for (final mode in [
     ServiceRestrictionMode.strict,
     ServiceRestrictionMode.relaxed,
