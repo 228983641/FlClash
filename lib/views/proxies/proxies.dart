@@ -41,10 +41,16 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   List<PopupMenuItem> _buildMenuItems(
     BuildContext context,
     ProxiesStyleProps style,
-    RouteTypePreference routeType,
+    IconButtonData? delayAction,
   ) {
     final appLocalizations = context.appLocalizations;
     return [
+      if (delayAction != null)
+        PopupMenuItem(
+          glyph: delayAction.glyph,
+          label: appLocalizations.delayTest,
+          onPressed: delayAction.isLoading ? null : delayAction.onPressed,
+        ),
       _optionsMenuItem(
         glyph: AppGlyphs.appsList,
         label: appLocalizations.style,
@@ -54,18 +60,6 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
         textOf: (type) => type.label,
         onSelected: (type) =>
             _updateStyle((state) => state.copyWith(type: type)),
-      ),
-      _optionsMenuItem(
-        glyph: AppGlyphs.filter,
-        label: _nodeTypeLabel(context),
-        options: RouteTypePreference.values,
-        value: routeType,
-        textOf: (value) => routeTypePreferenceLabel(
-          value,
-          zh: appLocalizations.localeName.startsWith('zh'),
-        ),
-        onSelected: (value) =>
-            ref.read(smartAnchorProvider.notifier).setRouteTypePreference(value),
       ),
       _optionsMenuItem(
         glyph: AppGlyphs.dashboard,
@@ -116,7 +110,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     ];
   }
 
-  IconButtonData? _buildPrimaryAction() {
+  IconButtonData? _buildDelayAction() {
     if (!_isTab) {
       return null;
     }
@@ -132,9 +126,14 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   }
 
   String _nodeTypeLabel(BuildContext context) =>
-      context.appLocalizations.localeName.startsWith('zh') ? '节点类型' : 'Node type';
+      context.appLocalizations.localeName.startsWith('zh')
+      ? '节点类型'
+      : 'Node type';
 
-  Future<void> _showRouteType(BuildContext context, RouteTypePreference selected) {
+  Future<void> _showRouteType(
+    BuildContext context,
+    RouteTypePreference selected,
+  ) {
     final zh = context.appLocalizations.localeName.startsWith('zh');
     return showSheet(
       context: context,
@@ -142,7 +141,10 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
         title: _nodeTypeLabel(sheetContext),
         body: ListView(
           padding: EdgeInsetsDirectional.fromSTEB(
-            16, sheetContext.contentTopPadding, 16, 16 + sheetContext.bottomInset,
+            16,
+            sheetContext.contentTopPadding,
+            16,
+            16 + sheetContext.bottomInset,
           ),
           children: [
             generateSection(
@@ -151,10 +153,14 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
                 for (final value in RouteTypePreference.values)
                   DecorationListItem(
                     title: Text(routeTypePreferenceLabel(value, zh: zh)),
-                    trailing: value == selected ? const GlyphIcon(AppGlyphs.check) : null,
+                    trailing: value == selected
+                        ? const GlyphIcon(AppGlyphs.check)
+                        : null,
                     onPressed: () {
                       if (!context.mounted) return;
-                      ref.read(smartAnchorProvider.notifier).setRouteTypePreference(value);
+                      ref
+                          .read(smartAnchorProvider.notifier)
+                          .setRouteTypePreference(value);
                       Navigator.of(sheetContext).pop();
                     },
                   ),
@@ -196,7 +202,9 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     final style = ref.watch(proxiesStyleSettingProvider);
     final profileId = ref.watch(currentProfileIdProvider);
     final routeType = ref.watch(
-      smartAnchorProvider.select((input) => input.routeTypePreferenceFor(profileId)),
+      smartAnchorProvider.select(
+        (input) => input.routeTypePreferenceFor(profileId),
+      ),
     );
     final isLoading = ref.watch(loadingProvider(LoadingTag.proxies));
     final isInit = ref.watch(initProvider);
@@ -206,19 +214,20 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
           currentGroupsStateProvider.select((state) => state.value.isEmpty),
         );
     final picker = widget.picker;
-    final primaryAction = _buildPrimaryAction();
+    final delayAction = _buildDelayAction();
+    final primaryAction = picker
+        ? delayAction
+        : IconButtonData(
+            glyph: AppGlyphs.filter,
+            tooltip: _nodeTypeLabel(context),
+            onPressed: () => _showRouteType(context, routeType),
+          );
     return Scaffold(
       isLoading: isLoading || !isInit,
       resizeToAvoidBottomInset: false,
       primaryAction: primaryAction,
-      searchActions: [?primaryAction],
+      searchActions: [?delayAction],
       iconActions: [
-        if (!picker)
-          IconButtonData(
-            glyph: AppGlyphs.filter,
-            tooltip: _nodeTypeLabel(context),
-            onPressed: () => _showRouteType(context, routeType),
-          ),
         if (_isTab && !picker)
           IconButtonData(
             glyph: AppGlyphs.locate,
@@ -228,7 +237,9 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
             tooltip: context.appLocalizations.scrollToSelected,
           ),
       ],
-      menuItems: picker ? const [] : _buildMenuItems(context, style, routeType),
+      menuItems: picker
+          ? const []
+          : _buildMenuItems(context, style, delayAction),
       title: context.appLocalizations.proxies,
       searchState: AppBarSearchState(onSearch: _onSearch),
       body: switch (style.type) {

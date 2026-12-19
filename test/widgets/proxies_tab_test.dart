@@ -12,7 +12,10 @@ import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/providers/smart_anchor.dart';
 import 'package:fl_clash/smart_anchor/models/service_toggle_config.dart';
+import 'package:fl_clash/smart_anchor/services/profile_wiring.dart';
+import 'package:fl_clash/smart_anchor/services/route_recovery_policy.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
@@ -41,6 +44,18 @@ class _TabStateNotifier extends Notifier<ProxiesTabState> {
   ProxiesTabState build() => _tabState([_group('B'), _group('C')]);
 
   void set(ProxiesTabState value) => state = value;
+}
+
+class _FilterToolbarFixture extends SmartAnchor {
+  RouteTypePreference selected = RouteTypePreference.all;
+
+  @override
+  SmartAnchorInput build() => const SmartAnchorInput();
+
+  @override
+  void setRouteTypePreference(RouteTypePreference preference) {
+    selected = preference;
+  }
 }
 
 void main() {
@@ -783,6 +798,59 @@ void main() {
     expect(isTabSelected(tester, 'Group 180'), isTrue);
     expect(current.left, greaterThanOrEqualTo(0));
     expect(current.right, lessThan(more.left));
+  });
+
+  testWidgets('node type is a direct, interactive toolbar action at 320px', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.ensureSemantics();
+    final filter = _FilterToolbarFixture();
+    globalContainer
+        .read(proxiesStyleSettingProvider.notifier)
+        .update((state) => state.copyWith(type: ProxiesType.tab));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: globalContainer,
+        child: TestApp(
+          locale: const Locale('en'),
+          overrides: [smartAnchorProvider.overrideWith(() => filter)],
+          child: const ProxiesView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final button = find.byTooltip('Node type').hitTestable();
+    expect(button, findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Node type$')), findsOneWidget);
+    expect(tester.getCenter(button).dx, greaterThan(160));
+    expect(tester.getCenter(button).dy, lessThan(120));
+
+    for (final entry in const {
+      'Residential only': RouteTypePreference.residential,
+      'Datacenter only': RouteTypePreference.datacenter,
+      'Show all': RouteTypePreference.all,
+    }.entries) {
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      for (final label in ['Show all', 'Residential only', 'Datacenter only']) {
+        expect(find.text(label).hitTestable(), findsOneWidget);
+      }
+      await tester.tap(find.text(entry.key).hitTestable());
+      await tester.pumpAndSettle();
+      expect(filter.selected, entry.value);
+      expect(button, findsOneWidget);
+    }
+
+    await tester.tap(find.byTooltip('More').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('Delay test').hitTestable(), findsOneWidget);
+    expect(find.text('Node type'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the bar following the current group leaves the page built', (
