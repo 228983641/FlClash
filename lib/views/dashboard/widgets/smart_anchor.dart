@@ -937,7 +937,10 @@ class AggregationCard extends ConsumerWidget {
     final hasSources = input.aggregationSources.isNotEmpty;
     return DashboardCard(
       semanticLabel: appLocalizations.subscriptionAggregation,
-      onTap: () => _showSmartAnchorSettings(context),
+      onTap: () => showSheet(
+        context: context,
+        builder: (_) => const SmartAnchorSettingsView(),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
