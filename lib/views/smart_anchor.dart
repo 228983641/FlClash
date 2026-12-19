@@ -9,7 +9,6 @@ import 'package:fl_clash/smart_anchor/models/service_toggle_config.dart';
 import 'package:fl_clash/views/smart_anchor_edit.dart';
 import 'package:fl_clash/smart_anchor/services/cloudflare_trace.dart';
 import 'package:fl_clash/smart_anchor/services/profile_wiring.dart';
-import 'package:fl_clash/smart_anchor/services/link_quality.dart';
 import 'package:fl_clash/smart_anchor/services/scoring_engine.dart';
 import 'package:fl_clash/smart_anchor/services/service_status.dart';
 import 'package:fl_clash/widgets/widgets.dart';
