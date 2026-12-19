@@ -41,9 +41,10 @@ double get listHeaderHeight {
       2;
 }
 
-double getItemHeight(ProxyCardType proxyCardType) {
+double getItemHeight(ProxyCardType proxyCardType, {bool routeDetails = false}) {
   final measure = globalState.measure;
   final baseHeight =
+      (routeDetails ? measure.textHeight(AppTextStyle.footnote) + 4 : 0) +
       16 +
       measure.textHeight(AppTextStyle.subheadline) * 2 +
       measure.textHeight(AppTextStyle.footnote) +
@@ -58,8 +59,8 @@ double getItemHeight(ProxyCardType proxyCardType) {
   };
 }
 
-double getRowExtent(ProxyCardType proxyCardType) =>
-    getItemHeight(proxyCardType) + proxyGridSpacing;
+double getRowExtent(ProxyCardType proxyCardType, {bool routeDetails = false}) =>
+    getItemHeight(proxyCardType, routeDetails: routeDetails) + proxyGridSpacing;
 
 double groupOffset({
   required List<Group> groups,

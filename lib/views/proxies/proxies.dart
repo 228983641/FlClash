@@ -2,12 +2,15 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/smart_anchor.dart';
+import 'package:fl_clash/smart_anchor/services/route_recovery_policy.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/proxies/list.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'route_policy_ui.dart';
 import 'tab.dart';
 
 class ProxiesView extends ConsumerStatefulWidget {
@@ -38,6 +41,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   List<PopupMenuItem> _buildMenuItems(
     BuildContext context,
     ProxiesStyleProps style,
+    RouteTypePreference routeType,
   ) {
     final appLocalizations = context.appLocalizations;
     return [
@@ -52,17 +56,16 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
             _updateStyle((state) => state.copyWith(type: type)),
       ),
       _optionsMenuItem(
-        glyph: AppGlyphs.sort,
-        label: appLocalizations.sort,
-        options: ProxiesSortType.values,
-        value: style.sortType,
-        textOf: (type) => switch (type) {
-          ProxiesSortType.none => appLocalizations.defaultText,
-          ProxiesSortType.delay => appLocalizations.delay,
-          ProxiesSortType.name => appLocalizations.name,
-        },
-        onSelected: (type) =>
-            _updateStyle((state) => state.copyWith(sortType: type)),
+        glyph: AppGlyphs.filter,
+        label: _nodeTypeLabel(context),
+        options: RouteTypePreference.values,
+        value: routeType,
+        textOf: (value) => routeTypePreferenceLabel(
+          value,
+          zh: appLocalizations.localeName.startsWith('zh'),
+        ),
+        onSelected: (value) =>
+            ref.read(smartAnchorProvider.notifier).setRouteTypePreference(value),
       ),
       _optionsMenuItem(
         glyph: AppGlyphs.dashboard,
@@ -128,6 +131,44 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     );
   }
 
+  String _nodeTypeLabel(BuildContext context) =>
+      context.appLocalizations.localeName.startsWith('zh') ? '节点类型' : 'Node type';
+
+  Future<void> _showRouteType(BuildContext context, RouteTypePreference selected) {
+    final zh = context.appLocalizations.localeName.startsWith('zh');
+    return showSheet(
+      context: context,
+      builder: (sheetContext) => Scaffold(
+        title: _nodeTypeLabel(sheetContext),
+        body: ListView(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            16, sheetContext.contentTopPadding, 16, 16 + sheetContext.bottomInset,
+          ),
+          children: [
+            generateSection(
+              title: zh ? '当前配置的筛选' : 'Filter for this profile',
+              items: [
+                for (final value in RouteTypePreference.values)
+                  DecorationListItem(
+                    title: Text(routeTypePreferenceLabel(value, zh: zh)),
+                    trailing: value == selected ? const GlyphIcon(AppGlyphs.check) : null,
+                    onPressed: () {
+                      if (!context.mounted) return;
+                      ref.read(smartAnchorProvider.notifier).setRouteTypePreference(value);
+                      Navigator.of(sheetContext).pop();
+                    },
+                  ),
+              ],
+              footer: zh
+                  ? '推荐顺序用于后续故障恢复，筛选不会切断当前连接。'
+                  : 'Recommendation order applies to future recovery. Filtering does not change the current route.',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _onSearch(String value) {
     ref.read(queryProvider(QueryTag.proxies).notifier).value = value;
   }
@@ -153,6 +194,10 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
   @override
   Widget build(BuildContext context) {
     final style = ref.watch(proxiesStyleSettingProvider);
+    final profileId = ref.watch(currentProfileIdProvider);
+    final routeType = ref.watch(
+      smartAnchorProvider.select((input) => input.routeTypePreferenceFor(profileId)),
+    );
     final isLoading = ref.watch(loadingProvider(LoadingTag.proxies));
     final isInit = ref.watch(initProvider);
     final isUnlisted =
@@ -168,6 +213,12 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       primaryAction: primaryAction,
       searchActions: [?primaryAction],
       iconActions: [
+        if (!picker)
+          IconButtonData(
+            glyph: AppGlyphs.filter,
+            tooltip: _nodeTypeLabel(context),
+            onPressed: () => _showRouteType(context, routeType),
+          ),
         if (_isTab && !picker)
           IconButtonData(
             glyph: AppGlyphs.locate,
@@ -177,7 +228,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
             tooltip: context.appLocalizations.scrollToSelected,
           ),
       ],
-      menuItems: picker ? const [] : _buildMenuItems(context, style),
+      menuItems: picker ? const [] : _buildMenuItems(context, style, routeType),
       title: context.appLocalizations.proxies,
       searchState: AppBarSearchState(onSearch: _onSearch),
       body: switch (style.type) {

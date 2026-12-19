@@ -5,6 +5,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/smart_anchor.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'card.dart';
 import 'common.dart';
 import 'group_tabs.dart';
+import 'route_policy_ui.dart';
 
 class ProxiesTabView extends ConsumerStatefulWidget {
   const ProxiesTabView({super.key});
@@ -27,6 +29,7 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
   TabController? _tabController;
   final Map<String, ScrollController> _scrollControllers = {};
   int _columns = 1;
+  Map<String, ProxyRouteProjection> _projections = const {};
 
   @override
   void initState() {
@@ -83,11 +86,12 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
       return;
     }
     final cardType = ref.read(proxiesTabStateProvider).proxyCardType;
+    final projection = _projections[group.name];
     final rowOffset = selectedRowOffset(
-      proxies: group.all,
+      proxies: projection?.group.all ?? group.all,
       selectedProxyName: ref.read(selectedProxyNameProvider(group.name)),
       columns: _columns,
-      rowExtent: getRowExtent(cardType),
+      rowExtent: getRowExtent(cardType, routeDetails: projection?.rows.isNotEmpty ?? false),
     );
     if (rowOffset == null) {
       return;
@@ -174,6 +178,19 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
         QueryTag.proxies,
       ).select((query) => SearchQuery(query).isNotEmpty),
     );
+    final input = ref.watch(smartAnchorProvider);
+    final profileId = ref.watch(currentProfileIdProvider);
+    final raw = ref.watch(groupsProvider);
+    _projections = {
+      for (final group in groups)
+        group.name: projectProxyRoutes(
+          ref,
+          group,
+          originalGroup: raw.getGroup(group.name),
+          input: input,
+          profileId: profileId,
+        ),
+    };
     _pruneScrollControllers(groups);
     final controller = _tabController;
     return NullStatusSwitcher(
@@ -211,6 +228,7 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
                                 key: ValueKey(group.name),
                                 controller: _scrollControllerOf(group.name),
                                 group: group,
+                                projection: _projections[group.name],
                                 columns: columns,
                                 cardType: cardType,
                               ),
@@ -235,10 +253,13 @@ class ProxyGroupView extends ConsumerWidget {
   const ProxyGroupView({
     super.key,
     required this.group,
+    this.projection,
     required this.controller,
     required this.columns,
     required this.cardType,
   });
+
+  final ProxyRouteProjection? projection;
 
   PageStorageKey _getPageStorageKey(WidgetRef ref) {
     final profile = ref.read(currentProfileProvider);
@@ -252,8 +273,11 @@ class ProxyGroupView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final proxies = group.all;
-    return Scrollbar(
+    final rows = projection?.rows;
+    final firstName = rows?.keys.firstOrNull;
+    final proxies = projection?.group.all ?? group.all;
+    final notice = projection?.notice(context);
+    final grid = Scrollbar(
       controller: controller,
       thumbVisibility: true,
       child: ArrivalCacheExtentBuilder(
@@ -266,7 +290,10 @@ class ProxyGroupView extends ConsumerWidget {
             crossAxisCount: columns,
             mainAxisSpacing: proxyGridSpacing,
             crossAxisSpacing: 8,
-            mainAxisExtent: getItemHeight(cardType),
+            mainAxisExtent: getItemHeight(
+            cardType,
+            routeDetails: rows?.isNotEmpty ?? false,
+          ),
           ),
           itemCount: proxies.length,
           addAutomaticKeepAlives: false,
@@ -275,8 +302,13 @@ class ProxyGroupView extends ConsumerWidget {
             final proxy = proxies[index];
             return MemoBuilder(
               key: ValueKey(proxy.name),
-              inputs: [proxy, group.name, group.type, group.testUrl, cardType],
+              inputs: [
+                proxy, group.name, group.type, group.testUrl, cardType,
+                rows?[proxy.name], firstName == proxy.name,
+              ],
               builder: (_) => ProxyCard(
+                routeRow: rows?[proxy.name],
+                firstRouteRow: firstName == proxy.name,
                 testUrl: group.testUrl,
                 groupType: group.type,
                 type: cardType,
@@ -288,5 +320,19 @@ class ProxyGroupView extends ConsumerWidget {
         ),
       ),
     );
+    return notice == null
+        ? grid
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  context.listInsets.margin, 0, context.listInsets.margin, 6,
+                ),
+                child: Text(notice, style: AppTextStyle.footnote.of(context)),
+              ),
+              Expanded(child: grid),
+            ],
+          );
   }
 }

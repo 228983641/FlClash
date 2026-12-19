@@ -5,11 +5,14 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/smart_anchor.dart';
 import 'package:fl_clash/smart_anchor/services/profile_wiring.dart';
+import 'package:fl_clash/smart_anchor/services/route_rank_snapshot.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'route_policy_ui.dart';
 
 void selectGroupProxy(
   WidgetRef ref, {
@@ -49,6 +52,8 @@ class ProxyCard extends ConsumerWidget {
   final GroupType groupType;
   final ProxyCardType type;
   final String? testUrl;
+  final RouteRankRow? routeRow;
+  final bool firstRouteRow;
 
   const ProxyCard({
     super.key,
@@ -57,6 +62,8 @@ class ProxyCard extends ConsumerWidget {
     required this.proxy,
     required this.groupType,
     required this.type,
+    this.routeRow,
+    this.firstRouteRow = false,
   });
 
   Measure get measure => globalState.measure;
@@ -150,7 +157,7 @@ class ProxyCard extends ConsumerWidget {
     final isGroupEntry = GroupType.values.any(
       (type) => type.name == proxy.type,
     );
-    final poolNames = isGroupEntry
+    final poolNames = isGroupEntry || routeRow != null
         ? const <String>[]
         : ref.watch(
             groupsProvider.select(
@@ -163,7 +170,7 @@ class ProxyCard extends ConsumerWidget {
                   const <String>[],
             ),
           );
-    final remark = isGroupEntry
+    final remark = isGroupEntry || routeRow != null
         ? ''
         : smartNodeRemark(
             ref.watch(
@@ -260,6 +267,23 @@ class ProxyCard extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 details,
+                if (routeRow case final row?) ...[
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    height: measure.textHeight(AppTextStyle.footnote),
+                    child: TooltipText(
+                      text: Text(
+                        routeRowDetail(
+                          row,
+                          first: firstRouteRow,
+                          zh: context.appLocalizations.localeName.startsWith('zh'),
+                        ),
+                        maxLines: 1,
+                        style: typeStyle,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

@@ -4,6 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/smart_anchor.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
 import 'common.dart';
+import 'route_policy_ui.dart';
 import 'unfold.dart';
 
 const _headerInset = 10.0;
@@ -32,6 +34,19 @@ class ProxiesListView extends ConsumerWidget {
         QueryTag.proxies,
       ).select((query) => SearchQuery(query).isNotEmpty),
     );
+    final input = ref.watch(smartAnchorProvider);
+    final profileId = ref.watch(currentProfileIdProvider);
+    final raw = ref.watch(groupsProvider);
+    final projections = {
+      for (final group in groups)
+        group.name: projectProxyRoutes(
+          ref,
+          group,
+          originalGroup: raw.getGroup(group.name),
+          input: input,
+          profileId: profileId,
+        ),
+    };
     return NullStatusSwitcher(
       isEmpty: groups.isEmpty,
       isSearching: isSearching,
@@ -39,15 +54,19 @@ class ProxiesListView extends ConsumerWidget {
         illustration: NullStatusIllustration.proxies,
         label: appLocalizations.nullTip(appLocalizations.proxies),
       ),
-      child: _GroupList(groups),
+      child: _GroupList(
+        [for (final group in groups) projections[group.name]!.group],
+        projections,
+      ),
     );
   }
 }
 
 class _GroupList extends ConsumerStatefulWidget {
   final List<Group> groups;
+  final Map<String, ProxyRouteProjection> projections;
 
-  const _GroupList(this.groups);
+  const _GroupList(this.groups, this.projections);
 
   @override
   ConsumerState<_GroupList> createState() => _GroupListState();
@@ -83,7 +102,6 @@ class _GroupListState extends ConsumerState<_GroupList> {
       return 0;
     }
     final state = ref.read(proxiesListStateProvider);
-    final rowExtent = getRowExtent(state.proxyCardType);
     final headerExtent = listHeaderHeight + _gap;
     return groupOffset(
       groups: widget.groups,
@@ -94,6 +112,10 @@ class _GroupListState extends ConsumerState<_GroupList> {
           return headerExtent;
         }
         final rowCount = (group.all.length + _columns - 1) ~/ _columns;
+        final rowExtent = getRowExtent(
+          state.proxyCardType,
+          routeDetails: widget.projections[group.name]?.rows.isNotEmpty ?? false,
+        );
         return headerExtent + _rowsExtent(rowCount, rowExtent);
       },
     );
@@ -119,7 +141,10 @@ class _GroupListState extends ConsumerState<_GroupList> {
       proxies: group.all,
       selectedProxyName: ref.read(selectedProxyNameProvider(group.name)),
       columns: _columns,
-      rowExtent: getRowExtent(ref.read(proxiesListStateProvider).proxyCardType),
+      rowExtent: getRowExtent(
+        ref.read(proxiesListStateProvider).proxyCardType,
+        routeDetails: widget.projections[group.name]?.rows.isNotEmpty ?? false,
+      ),
     );
     if (rowOffset == null) {
       return;
@@ -155,6 +180,7 @@ class _GroupListState extends ConsumerState<_GroupList> {
         Widget buildGroup(Group group) => _GroupSliver(
           key: _GroupSliverKey(group.name),
           group: group,
+          projection: widget.projections[group.name],
           columns: columns,
           cardType: cardType,
           gap: gap,
@@ -238,6 +264,7 @@ class _GroupSliver extends ConsumerStatefulWidget {
   const _GroupSliver({
     super.key,
     required this.group,
+    this.projection,
     required this.columns,
     required this.cardType,
     required this.gap,
@@ -246,6 +273,7 @@ class _GroupSliver extends ConsumerStatefulWidget {
   });
 
   final Group group;
+  final ProxyRouteProjection? projection;
   final int columns;
   final ProxyCardType cardType;
   final double gap;
@@ -294,6 +322,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
   void didUpdateWidget(_GroupSliver oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.group != oldWidget.group ||
+        widget.projection != oldWidget.projection ||
         widget.columns != oldWidget.columns ||
         widget.cardType != oldWidget.cardType) {
       _rows = null;
@@ -303,8 +332,11 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
   Widget _buildCard(Proxy proxy) {
     final group = widget.group;
     final cardType = widget.cardType;
+    final rows = widget.projection?.rows;
+    final row = rows?[proxy.name];
+    final first = rows?.keys.firstOrNull == proxy.name;
     return MemoBuilder(
-      inputs: [proxy, group.name, group.type, group.testUrl, cardType],
+      inputs: [proxy, group.name, group.type, group.testUrl, cardType, row, first],
       builder: (context) => SurfaceScope(
         level: context.raisedSurfaceLevel,
         child: Padding(
@@ -316,6 +348,8 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
             groupType: group.type,
             proxy: proxy,
             groupName: group.name,
+            routeRow: row,
+            firstRouteRow: first,
           ),
         ),
       ),
@@ -365,7 +399,10 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
     final unfolded = _controller.isCompleted;
     Widget? rows;
     if (!_controller.isDismissed && widget.group.all.isNotEmpty) {
-      final extent = getRowExtent(widget.cardType);
+      final extent = getRowExtent(
+        widget.cardType,
+        routeDetails: widget.projection?.rows.isNotEmpty ?? false,
+      );
       final columns = widget.columns;
       final rowCount = (widget.group.all.length + columns - 1) ~/ columns;
       final visible = min(
@@ -406,6 +443,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
     Widget buildHeader({double floating = 0, double lift = 0}) => SizedBox(
       height: listHeaderHeight,
       child: ListHeader(
+        policyNotice: widget.projection?.statusNotice(context),
         enterAnimated: false,
         floating: floating,
         lift: lift,
@@ -500,6 +538,7 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
 
 class ListHeader extends ConsumerWidget {
   final Group group;
+  final String? policyNotice;
 
   final Function(String groupName) onChange;
   final ValueChanged<Group> onScrollToSelected;
@@ -521,6 +560,7 @@ class ListHeader extends ConsumerWidget {
 
   const ListHeader({
     super.key,
+    this.policyNotice,
     this.enterAnimated = true,
     this.floating = 0,
     this.lift = 0,
@@ -558,7 +598,7 @@ class ListHeader extends ConsumerWidget {
               child: Row(
                 children: [
                   _GroupIcon(src: group.icon, name: groupName),
-                  Flexible(child: _GroupSummary(groupName: groupName)),
+                  Flexible(child: _GroupSummary(groupName: groupName, policyNotice: policyNotice)),
                 ],
               ),
             ),
@@ -688,9 +728,10 @@ class _GroupIcon extends ConsumerWidget {
 }
 
 class _GroupSummary extends StatelessWidget {
-  const _GroupSummary({required this.groupName});
+  const _GroupSummary({required this.groupName, this.policyNotice});
 
   final String groupName;
+  final String? policyNotice;
 
   @override
   Widget build(BuildContext context) {
@@ -708,7 +749,19 @@ class _GroupSummary extends StatelessWidget {
           style: AppTextStyle.callout.of(context, emphasized: true),
         ),
         const SizedBox(height: 2),
-        Flexible(flex: 1, child: _SelectedProxyName(groupName: groupName)),
+        Flexible(
+          flex: 1,
+          child: policyNotice == null
+              ? _SelectedProxyName(groupName: groupName)
+              : TooltipText(
+                  text: Text(
+                    policyNotice!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle.caption1.of(context),
+                  ),
+                ),
+        ),
       ],
     );
   }
