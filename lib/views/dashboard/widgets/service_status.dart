@@ -69,26 +69,29 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
     final density = DashboardDensityScope.of(context);
     final mobile = !density.isDesktop;
     final appLocalizations = context.appLocalizations;
-    // At most four: what the Core checks at once (serviceCheckConcurrency).
-    final shownCount = (mobile ? 1 : 2) * widget.columns;
+    // The regular card shows two rows of two. The standard fixed-height
+    // one-column variant keeps two rows; all enabled entries stay in details.
     final stacked = widget.columns == 1;
-    final shown = ref
-        .watch(enabledServiceTargetsProvider)
-        .take(shownCount)
-        .toList();
+    final shownCount = stacked ? 2 : 4;
+    final enabled = ref.watch(enabledServiceTargetsProvider);
+    final shown = enabled.take(shownCount).toList();
     _syncShown(shown.toSet(), shownCount);
     final state = ref.watch(serviceStatusProvider);
-    final services = [
-      for (final target in shown)
+    final allStatuses = [
+      for (final target in enabled)
         ServiceStatusEntry(target, state.entryOf(target)),
     ];
-    final problems = services.where((service) => service.abnormal).length;
+    final services = allStatuses.take(shownCount).toList();
+    // A result already measured from Details still contributes to the
+    // verdict, even when there is no open slot for its tile on the card.
+    final problems = allStatuses.where((service) => service.abnormal).length;
     final verdict = problems > 0
         ? DashboardChip(
             label: appLocalizations.serviceAbnormalCount(problems),
             tone: DashboardChipTone.warn,
           )
-        : services.every((service) => service.check != null)
+        : allStatuses.isNotEmpty &&
+              allStatuses.every((service) => service.check != null)
         ? DashboardChip(
             label: appLocalizations.serviceAllAvailable,
             tone: DashboardChipTone.ok,
