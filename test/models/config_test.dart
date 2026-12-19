@@ -1472,6 +1472,30 @@ void main() {
       expect(result.appSettingProps.onlyStatisticsProxy, false);
     });
 
+    test('fresh config and every dashboard widget survive JSON round-trip', () {
+      final fresh = Config.realFromJson(null);
+      void expectDashboardRoundTrip(Config config) {
+        // The same JSON entry point used by Preferences.saveConfig on first boot.
+        final json = jsonDecode(jsonEncode(config)) as Map<String, Object?>;
+        final restored = Config.realFromJson(json);
+        expect(
+          restored.appSettingProps.dashboardWidgets,
+          config.appSettingProps.dashboardWidgets,
+        );
+      }
+
+      expectDashboardRoundTrip(fresh);
+      for (final widgets in [
+        androidDefaultDashboardWidgets,
+        defaultDashboardWidgets,
+        DashboardWidget.values,
+      ]) {
+        expectDashboardRoundTrip(
+          fresh.copyWith.appSettingProps(dashboardWidgets: widgets),
+        );
+      }
+    });
+
     test('a fresh config ships valid, distinct default hotkeys', () {
       final defaults = Config.realFromJson(null).hotKeyActions;
 

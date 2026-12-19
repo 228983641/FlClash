@@ -200,6 +200,9 @@ const _$DashboardWidgetEnumMap = {
   DashboardWidget.intranetIp: 'intranetIp',
   DashboardWidget.memoryInfo: 'memoryInfo',
   DashboardWidget.usageToday: 'usageToday',
+  DashboardWidget.smartAnchor: 'smartAnchor',
+  DashboardWidget.smartAnchorPath: 'smartAnchorPath',
+  DashboardWidget.subscriptionAggregation: 'subscriptionAggregation',
 };
 
 _RequestsViewProps _$RequestsViewPropsFromJson(Map<String, dynamic> json) =>
