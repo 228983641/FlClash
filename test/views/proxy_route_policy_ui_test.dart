@@ -22,6 +22,7 @@ class _FixturePolicy extends SmartAnchor {
     required String serviceId,
     required String? primaryName,
     required Iterable<String> routeNames,
+    bool preserveOrder = false,
   }) => [
     if (routeNames.contains('home'))
       (
@@ -59,23 +60,38 @@ void main() {
     isCandidate: false,
   );
 
-  test('geography is estimated and distance is explicitly relative to the previous row', () {
-    final detail = routeRowDetail(
-      row(city: 'Synthetic city', country: 'JP', distance: 12.4, latency: 81),
-      zh: false,
-    );
-    expect(detail, contains('Synthetic city / JP'));
-    expect(detail, contains('From previous 12.4 km'));
-    expect(detail, contains('Service probe 81 ms'));
-    expect(detail, contains('Type unknown'));
-  });
+  test(
+    'geography is estimated and distance is explicitly relative to the previous row',
+    () {
+      final detail = routeRowDetail(
+        row(city: 'Synthetic city', country: 'JP', distance: 12.4, latency: 81),
+        zh: false,
+      );
+      expect(detail, contains('Synthetic city / JP'));
+      expect(detail, contains('From previous 12.4 km'));
+      expect(detail, contains('Service probe 81 ms'));
+      expect(detail, contains('Type unknown'));
+    },
+  );
 
-  test('first, unknown coordinates, and proved zero distances stay distinct', () {
-    expect(routeRowDetail(row(), zh: false, first: true), contains('No previous row'));
-    expect(routeRowDetail(row(), zh: true), contains('距上一项未知'));
-    expect(routeRowDetail(row(distance: double.nan), zh: true), isNot(contains('NaN')));
-    expect(routeRowDetail(row(distance: 0), zh: true), contains('距上一项 0.0 km'));
-  });
+  test(
+    'first, unknown coordinates, and proved zero distances stay distinct',
+    () {
+      expect(
+        routeRowDetail(row(), zh: false, first: true),
+        contains('No previous row'),
+      );
+      expect(routeRowDetail(row(), zh: true), contains('距上一项未知'));
+      expect(
+        routeRowDetail(row(distance: double.nan), zh: true),
+        isNot(contains('NaN')),
+      );
+      expect(
+        routeRowDetail(row(distance: 0), zh: true),
+        contains('距上一项 0.0 km'),
+      );
+    },
+  );
 
   test('type labels do not depend on a subscription label or a node name', () {
     expect(
@@ -83,7 +99,10 @@ void main() {
       contains('家宽'),
     );
     expect(routeTypePreferenceLabel(RouteTypePreference.all, zh: true), '全部显示');
-    expect(routeTypePreferenceLabel(RouteTypePreference.datacenter, zh: false), 'Datacenter only');
+    expect(
+      routeTypePreferenceLabel(RouteTypePreference.datacenter, zh: false),
+      'Datacenter only',
+    );
   });
   testWidgets('restricted view keeps route selection and controls untouched', (
     tester,
@@ -104,24 +123,28 @@ void main() {
         locale: const Locale('en'),
         includeNavigatorKey: false,
         overrides: [smartAnchorProvider.overrideWith(_FixturePolicy.new)],
-        child: Consumer(builder: (context, ref, _) {
-          final projection = projectProxyRoutes(
-            ref,
-            group,
-            originalGroup: group,
-            input: ref.watch(smartAnchorProvider),
-            profileId: 1,
-          );
-          return Text(
-            '${projection.group.now} | '
-            '${projection.group.all.map((item) => item.name).join(',')} | '
-            '${projection.statusNotice(context)}',
-          );
-        }),
+        child: Consumer(
+          builder: (context, ref, _) {
+            final projection = projectProxyRoutes(
+              ref,
+              group,
+              originalGroup: group,
+              input: ref.watch(smartAnchorProvider),
+              profileId: 1,
+            );
+            return Text(
+              '${projection.group.now} | '
+              '${projection.group.all.map((item) => item.name).join(',')} | '
+              '${projection.statusNotice(context)}',
+            );
+          },
+        ),
       ),
     );
     expect(
-      find.text('server | home,DIRECT | Current route kept; outside this filter'),
+      find.text(
+        'server | home,DIRECT | Current route kept; outside this filter',
+      ),
       findsOneWidget,
     );
     expect(group.now, 'server');

@@ -69,8 +69,9 @@ List<RouteRankRow> buildRouteRankSnapshot({
         value.egressIp.isEmpty ||
         value.updatedAt < observedSinceMs ||
         value.updatedAt > nowMs ||
-        nowMs - value.updatedAt >= value.ttlHours * 3600000)
+        nowMs - value.updatedAt >= value.ttlHours * 3600000) {
       return null;
+    }
     return value;
   }
 
@@ -81,8 +82,9 @@ List<RouteRankRow> buildRouteRankSnapshot({
         !m.latitude.isFinite ||
         m.latitude.abs() > 90 ||
         !m.longitude.isFinite ||
-        m.longitude.abs() > 180)
+        m.longitude.abs() > 180) {
       return null;
+    }
     return (latitude: m.latitude, longitude: m.longitude);
   }
 
@@ -99,8 +101,9 @@ List<RouteRankRow> buildRouteRankSnapshot({
     if (preference == RouteTypePreference.residential &&
             type != VerifiedRouteType.residential ||
         preference == RouteTypePreference.datacenter &&
-            type != VerifiedRouteType.datacenter)
+            type != VerifiedRouteType.datacenter) {
       continue;
+    }
     final location = point(m);
     final access = smart.accessByService[serviceId]?[name];
     final measured = m == null ? null : quality(name);
@@ -137,7 +140,7 @@ List<RouteRankRow> buildRouteRankSnapshot({
     return a.compareTo(b);
   }
 
-  if (!preserveOrder)
+  if (!preserveOrder) {
     entries.sort((a, b) {
       if (a.name == primaryName) return -1;
       if (b.name == primaryName) return 1;
@@ -153,6 +156,7 @@ List<RouteRankRow> buildRouteRankSnapshot({
       if (delay != 0) return delay;
       return a.name.compareTo(b.name);
     });
+  }
   GeoPoint? previous;
   return List.unmodifiable(
     entries.map((entry) {
