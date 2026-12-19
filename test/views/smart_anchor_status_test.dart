@@ -153,14 +153,17 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(
-          find.text(
-            locale.languageCode == 'en'
-                ? 'No nodes currently meet the routing policy. Check the probe results.'
-                : '暂无满足当前路由策略的节点，请检查探测结果。',
-          ),
-          findsOneWidget,
+        final warning = find.textContaining(
+          locale.languageCode == 'en'
+              ? 'No nodes currently meet the routing policy. Check the probe results.'
+              : '暂无满足当前路由策略的节点，请检查探测结果。',
         );
+        await tester.scrollUntilVisible(
+          warning,
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(warning, findsOneWidget);
         expect(find.textContaining('DIRECT'), findsNothing);
         expect(find.textContaining('回退直连'), findsNothing);
         expect(tester.takeException(), isNull);
