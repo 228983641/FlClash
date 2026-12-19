@@ -20,17 +20,30 @@ FailoverTarget? note(
   List<String> preferred = const [],
   List<String> fallback = const [],
   Map<String, ServiceAccessResult> accessByProxy = const {},
+  bool addVerified = true,
   int nowMs = 1000,
   int? probeAtMs,
 }) {
+  final recordedAt = probeAtMs != null && probeAtMs > nowMs ? probeAtMs : nowMs;
   return guard.noteResult(
     serviceId: 'youtube',
     currentName: currentName,
     reason: reason,
     preferred: preferred,
     fallback: fallback,
-    accessByProxy: accessByProxy,
-    nowMs: nowMs,
+    accessByProxy: {
+      if (addVerified)
+        for (final name in [...preferred, ...fallback])
+          name: ServiceAccessResult(
+            serviceId: 'youtube',
+            proxyName: name,
+            egressIp: '1.2.3.4',
+            reason: ServiceAccessReason.accessible,
+            checkedAt: recordedAt,
+          ),
+      ...accessByProxy,
+    },
+    nowMs: recordedAt,
     probeAtMs: probeAtMs,
   );
 }
@@ -215,6 +228,27 @@ void main() {
     );
   });
 
+  test('all failure reasons require direct, fresh standby evidence', () {
+    for (final reason in [
+      ServiceAccessReason.blocked,
+      ServiceAccessReason.restricted,
+      ServiceAccessReason.networkFailed,
+    ]) {
+      final guard = FailoverGuard();
+      note(guard, preferred: ['B'], addVerified: false, reason: reason);
+      expect(
+        note(
+          guard,
+          preferred: ['B'],
+          addVerified: false,
+          reason: reason,
+          nowMs: 2000,
+        ),
+        isNull,
+      );
+    }
+  });
+
   test('ranking changes alone never switch the current node', () {
     final guard = FailoverGuard();
     expect(
@@ -282,7 +316,7 @@ void main() {
     }
   });
 
-  test('a borrowed region block does not bar a candidate', () {
+  test('borrowed evidence cannot qualify a candidate', () {
     final guard = FailoverGuard();
     const preferred = ['A', 'B'];
     final access = {
@@ -302,7 +336,7 @@ void main() {
       accessByProxy: access,
       nowMs: 2000,
     );
-    expect(target?.name, 'B');
+    expect(target, isNull);
   });
 
   test('never switches to a built-in target', () {

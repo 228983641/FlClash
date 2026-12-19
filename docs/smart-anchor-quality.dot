@@ -1,0 +1,23 @@
+digraph quality {
+graph [bgcolor="#F7FAFC",pad=".35",ranksep=".42",nodesep=".35",fontname="Noto Sans CJK SC",labelloc=t,label="FlClash 智能锚点｜质量监测与故障切换",fontsize=23,fontcolor="#12354A"];
+node [shape=box,style="rounded,filled",fontname="Noto Sans CJK SC",fontsize=13,color="#98B6C9",fillcolor="#FFFFFF",margin=".2,.14"];
+edge [fontname="Noto Sans CJK SC",fontsize=11,color="#527588",fontcolor="#254B60"];
+a [label="1  识别当前服务与节点出口\n保留原有地区锁、纯净度和候选分层",fillcolor="#E2F0F8"];
+b [label="2  轻量探测｜区分已验证、失败、未知\n按服务＋节点＋出口 IP 分开统计"];
+c [label="3  近期质量｜成功率＋延迟波动\n去重、样本下限、过期淘汰"];
+d [label="当前路由正常？",shape=diamond];
+e [label="保持当前节点\n不要因为另一条线路更快就切",fillcolor="#E8F4EC"];
+f [label="4  连续失败＋满足冷却\n排除服务整体故障和旧记录"];
+g [label="备用在同一服务有新鲜成功证据？",shape=diamond];
+h [label="5  允许切换并记下原因\n新路线暂时保持，不自动切回",fillcolor="#E8F4EC"];
+i [label="待验证｜不盲切、不直连",fillcolor="#FFF1DE"];
+j [label="手动测速｜仅测当前经过代理的线路\n限时、限量；显示实测 Mbps，不参与切换",fillcolor="#E2F0F8"];
+k [label="6  回归与打包\n测试缺样本、出口变化、服务故障、备用验证\n通过后构建 Android / Windows 测试包"];
+a->b->c->d;
+d->e [label="是"]; d->f [label="否"];f->g;g->h [label="是"];g->i [label="否"];
+a->j [style=dashed,label="手动"];
+{rank=same; b; j}
+{rank=same; e; f}
+{rank=same; h; i}
+h->k;i->k;j->k [style=dashed];e->k [style=dashed];
+}
