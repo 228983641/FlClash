@@ -280,48 +280,54 @@ class _Cells extends StatelessWidget {
       IpQuality(asn: final asn?) => 'AS$asn',
       _ => null,
     };
-    return Row(
+    final cells = [
+      _Cell(
+        label: appLocalizations.runTime,
+        value: active ? const _RunTimeValue() : const _Placeholder(),
+      ),
+      _Cell(
+        label: appLocalizations.ipOrganization,
+        value: organization != null
+            ? _CellText(organization)
+            : loading
+            ? SkeletonText(width: 96, style: _cellStyle(context))
+            : const _Placeholder(),
+      ),
+      Tooltip(
+        message: zh
+            ? '同一探测请求收到响应头的耗时${measuredWhen == null ? '' : '：$measuredWhen'}'
+            : 'Time to response headers for the same probe${measuredWhen == null ? '' : ': $measuredWhen'}',
+        child: _Cell(
+          label: zh ? '探测延迟' : 'Probe latency',
+          value: _CellText(
+            latency == null ? (zh ? '待测' : 'Unmeasured') : '$latency ms',
+          ),
+        ),
+      ),
+      Tooltip(
+        message: zh
+            ? '同一测试出口的 IP 估计地区，不是定位结果'
+            : 'IP-estimated region of this test exit, not device location',
+        child: _Cell(
+          label: zh ? 'IP 估计地区' : 'IP-estimated region',
+          value: _CellText(estimatedRegion ?? (zh ? '未知' : 'Unknown')),
+        ),
+      ),
+    ];
+    Widget row(Iterable<Widget> items) => Row(
       spacing: gap,
-      children: [
-        _Cell(
-          label: appLocalizations.runTime,
-          value: active ? const _RunTimeValue() : const _Placeholder(),
-        ),
-        Flexible(
-          child: _Cell(
-            label: appLocalizations.ipOrganization,
-            value: organization != null
-                ? _CellText(organization)
-                : loading
-                ? SkeletonText(width: 96, style: _cellStyle(context))
-                : const _Placeholder(),
-          ),
-        ),
-        Flexible(
-          child: Tooltip(
-            message: zh
-                ? '同一探测请求收到响应头的耗时${measuredWhen == null ? '' : '：$measuredWhen'}'
-                : 'Time to response headers for the same probe${measuredWhen == null ? '' : ': $measuredWhen'}',
-            child: _Cell(
-              label: zh ? '探测延迟' : 'Probe latency',
-              value: _CellText(latency == null
-                  ? (zh ? '待测' : 'Unmeasured')
-                  : '$latency ms'),
-            ),
-          ),
-        ),
-        Flexible(
-          child: Tooltip(
-            message: zh
-                ? '同一测试出口的 IP 估计地区，不是定位数据'
-                : 'IP-estimated region of this test exit, not device location',
-            child: _Cell(
-              label: zh ? 'IP 估计地区' : 'IP-estimated region',
-              value: _CellText(estimatedRegion ?? (zh ? '未知' : 'Unknown')),
-            ),
-          ),
-        ),
-      ],
+      children: [for (final item in items) Expanded(child: item)],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final density = DashboardDensityScope.of(context);
+        if (density.isDesktop || constraints.maxWidth >= 280) return row(cells);
+        return Column(
+          spacing: 8,
+          mainAxisSize: MainAxisSize.min,
+          children: [row(cells.take(2)), row(cells.skip(2))],
+        );
+      },
     );
   }
 }

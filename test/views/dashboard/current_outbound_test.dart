@@ -522,6 +522,14 @@ void main() {
         expect(quality.right, lessThanOrEqualTo(row.right + 0.01));
         // Permit subpixel fitting from the test font on desktop runners.
         expect(type.height, shrinks ? lessThan(23) : closeTo(24, 0.5));
+        final probeLatency = find.text('Probe latency');
+        final estimatedRegion = find.text('IP-estimated region');
+        expect(probeLatency, findsOneWidget);
+        expect(estimatedRegion, findsOneWidget);
+        expect(
+          tester.getTopLeft(probeLatency).dy,
+          closeTo(tester.getTopLeft(estimatedRegion).dy, 0.01),
+        );
         expect(tester.takeException(), isNull);
       });
     }
