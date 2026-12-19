@@ -809,6 +809,14 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     tester.ensureSemantics();
     final filter = _FilterToolbarFixture();
+    // Only advance toolbar/sheet/menu transitions. An unrelated app animation
+    // (such as the startup progress indicator) is not a test precondition.
+    Future<void> advanceTransition() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 800));
+      await tester.pump();
+    }
+
     globalContainer
         .read(proxiesStyleSettingProvider.notifier)
         .update((state) => state.copyWith(type: ProxiesType.tab));
@@ -817,16 +825,21 @@ void main() {
         container: globalContainer,
         child: TestApp(
           locale: const Locale('en'),
-          overrides: [smartAnchorProvider.overrideWith(() => filter)],
+          overrides: [
+            initProvider.overrideWithBuild((_, _) => true),
+            smartAnchorProvider.overrideWith(() => filter),
+          ],
           child: const ProxiesView(),
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await advanceTransition();
 
     final button = find.byTooltip('Node type').hitTestable();
     expect(button, findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'^Node type$')), findsOneWidget);
+    final semantics = tester.getSemantics(button).getSemanticsData();
+    expect([semantics.label, semantics.tooltip], contains('Node type'));
+    expect(semantics.hasAction(ui.SemanticsAction.tap), isTrue);
     expect(tester.getCenter(button).dx, greaterThan(160));
     expect(tester.getCenter(button).dy, lessThan(120));
 
@@ -836,18 +849,18 @@ void main() {
       'Show all': RouteTypePreference.all,
     }.entries) {
       await tester.tap(button);
-      await tester.pumpAndSettle();
+      await advanceTransition();
       for (final label in ['Show all', 'Residential only', 'Datacenter only']) {
         expect(find.text(label).hitTestable(), findsOneWidget);
       }
       await tester.tap(find.text(entry.key).hitTestable());
-      await tester.pumpAndSettle();
+      await advanceTransition();
       expect(filter.selected, entry.value);
       expect(button, findsOneWidget);
     }
 
     await tester.tap(find.byTooltip('More').hitTestable());
-    await tester.pumpAndSettle();
+    await advanceTransition();
     expect(find.text('Delay test').hitTestable(), findsOneWidget);
     expect(find.text('Node type'), findsNothing);
     expect(tester.takeException(), isNull);
