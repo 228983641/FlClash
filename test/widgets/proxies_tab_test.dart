@@ -133,15 +133,17 @@ void main() {
     final google = groupOf('google');
     final gemini = groupOf('gemini');
     final openai = groupOf('openai');
-    globalContainer.read(_tabStateProvider.notifier).set(
-      _tabState([
-        _group(claude),
-        _group(google),
-        _group(gemini),
-        _group(openai),
-        _group('Custom'),
-      ], current: claude),
-    );
+    globalContainer
+        .read(_tabStateProvider.notifier)
+        .set(
+          _tabState([
+            _group(claude),
+            _group(google),
+            _group(gemini),
+            _group(openai),
+            _group('Custom'),
+          ], current: claude),
+        );
     final key = GlobalKey<ProxiesTabViewState>();
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -166,7 +168,10 @@ void main() {
     await tester.tap(find.text('GPT'));
     await tester.pumpAndSettle();
     expect(key.currentState?.currentGroup?.name, openai);
-    expect(globalContainer.read(currentProfileProvider)?.currentGroupName, openai);
+    expect(
+      globalContainer.read(currentProfileProvider)?.currentGroupName,
+      openai,
+    );
   });
 
   testWidgets('a swipe between pages moves the selected tab', (tester) async {
@@ -854,7 +859,10 @@ void main() {
       await advanceTransition();
       final all = find.text('Show all');
       expect(all, findsOneWidget, reason: 'the filter sheet opened');
-      expect(SheetProvider.of(tester.element(all))?.type, SheetType.bottomSheet);
+      expect(
+        SheetProvider.of(tester.element(all))?.type,
+        SheetType.bottomSheet,
+      );
       for (final label in ['Residential only', 'Datacenter only']) {
         expect(find.text(label), findsOneWidget);
       }

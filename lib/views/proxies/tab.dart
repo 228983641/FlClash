@@ -91,7 +91,10 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
       proxies: projection?.group.all ?? group.all,
       selectedProxyName: ref.read(selectedProxyNameProvider(group.name)),
       columns: _columns,
-      rowExtent: getRowExtent(cardType, routeDetails: projection?.rows.isNotEmpty ?? false),
+      rowExtent: getRowExtent(
+        cardType,
+        routeDetails: projection?.rows.isNotEmpty ?? false,
+      ),
     );
     if (rowOffset == null) {
       return;
@@ -291,9 +294,9 @@ class ProxyGroupView extends ConsumerWidget {
             mainAxisSpacing: proxyGridSpacing,
             crossAxisSpacing: 8,
             mainAxisExtent: getItemHeight(
-            cardType,
-            routeDetails: rows?.isNotEmpty ?? false,
-          ),
+              cardType,
+              routeDetails: rows?.isNotEmpty ?? false,
+            ),
           ),
           itemCount: proxies.length,
           addAutomaticKeepAlives: false,
@@ -303,8 +306,13 @@ class ProxyGroupView extends ConsumerWidget {
             return MemoBuilder(
               key: ValueKey(proxy.name),
               inputs: [
-                proxy, group.name, group.type, group.testUrl, cardType,
-                rows?[proxy.name], firstName == proxy.name,
+                proxy,
+                group.name,
+                group.type,
+                group.testUrl,
+                cardType,
+                rows?[proxy.name],
+                firstName == proxy.name,
               ],
               builder: (_) => ProxyCard(
                 routeRow: rows?[proxy.name],
@@ -327,7 +335,10 @@ class ProxyGroupView extends ConsumerWidget {
             children: [
               Padding(
                 padding: EdgeInsetsDirectional.fromSTEB(
-                  context.listInsets.margin, 0, context.listInsets.margin, 6,
+                  context.listInsets.margin,
+                  0,
+                  context.listInsets.margin,
+                  6,
                 ),
                 child: Text(notice, style: AppTextStyle.footnote.of(context)),
               ),

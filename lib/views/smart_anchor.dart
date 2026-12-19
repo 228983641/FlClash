@@ -124,7 +124,9 @@ class SmartAnchorSettingsView extends ConsumerWidget {
               ),
               if (!isStarted || routeNodes.isEmpty)
                 DecorationListItem(
-                  title: Text(zh ? '下载速率采样未就绪' : 'Download sampling unavailable'),
+                  title: Text(
+                    zh ? '下载速率采样未就绪' : 'Download sampling unavailable',
+                  ),
                   subtitle: Text(
                     !isStarted
                         ? (zh
@@ -213,7 +215,9 @@ class SmartAnchorSettingsView extends ConsumerWidget {
                           : 'Sample download rate: ${service.displayName}',
                     ),
                     subtitle: Text(
-                      zh ? '保持该服务下载，采样约 6 秒，不额外发起请求。' : 'Keep a download running in this service for about 6 seconds. No extra requests.',
+                      zh
+                          ? '保持该服务下载，采样约 6 秒，不额外发起请求。'
+                          : 'Keep a download running in this service for about 6 seconds. No extra requests.',
                     ),
                     onPressed: () async {
                       dialogs.showBanner(

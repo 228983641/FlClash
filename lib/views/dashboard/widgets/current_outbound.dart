@@ -99,7 +99,8 @@ class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
     final region = countryCode.trim().toUpperCase();
     // A country code is an estimate provided by that request's IP source,
     // not GPS/city data or the profile's configured node location.
-    final estimatedRegion = measurement != null &&
+    final estimatedRegion =
+        measurement != null &&
             RegExp(r'^[A-Z]{2}$').hasMatch(region) &&
             region != 'XX' &&
             region != 'ZZ'
@@ -162,7 +163,9 @@ class ExitStatusPreview extends StatelessWidget {
     final zh = context.appLocalizations.localeName.startsWith('zh');
     return _ExitColumn(
       probeLabel: zh ? '示例' : 'Example',
-      probeDescription: zh ? '界面效果示例，未进行探测。' : 'Design preview, not a measured exit.',
+      probeDescription: zh
+          ? '界面效果示例，未进行探测。'
+          : 'Design preview, not a measured exit.',
       header: header,
       running: running,
       suspended: suspended,

@@ -151,11 +151,7 @@ class _GroupTabsState extends State<GroupTabs> {
     );
   }
 
-  Widget _buildTabs(
-    List<String> labels,
-    _TabExtents extents,
-    bool hasMore,
-  ) {
+  Widget _buildTabs(List<String> labels, _TabExtents extents, bool hasMore) {
     final last = labels.length - 1;
     return ListView.custom(
       controller: _scrollController,

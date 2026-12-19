@@ -31,10 +31,7 @@ bool _zh(BuildContext context) =>
 String smartAnchorHubTitle(BuildContext context) =>
     _zh(context) ? '智能锚点 · 节点路径' : 'Smart anchor · Node path';
 
-Future<void> _showSmartAnchorDetail(
-  BuildContext context, {
-  String? serviceId,
-}) {
+Future<void> _showSmartAnchorDetail(BuildContext context, {String? serviceId}) {
   return showSheet(
     context: context,
     builder: (_) => SmartAnchorDetailView(initialServiceId: serviceId),
@@ -50,15 +47,18 @@ class SmartAnchorCard extends ConsumerWidget {
     final input = ref.watch(smartAnchorProvider);
     final services = effectiveSmartServices(input);
     final enabled = services.where((service) => service.isEnabled).toList();
-    final chosen = enabled
-            .where((service) => input.paths[service.serviceId]?.isNotEmpty == true)
+    final chosen =
+        enabled
+            .where(
+              (service) => input.paths[service.serviceId]?.isNotEmpty == true,
+            )
             .firstOrNull ??
         enabled.firstOrNull;
     final lastPath = input.paths[chosen?.serviceId]?.lastOrNull;
     final latestPathText = lastPath == null
         ? (_zh(context) ? '暂无历史路径' : 'No path history')
         : '${_zh(context) ? '上次记录' : 'Last recorded'}: '
-          '${lastPath.placeLabel} · ${_hhmm(lastPath.recordedAt)}';
+              '${lastPath.placeLabel} · ${_hhmm(lastPath.recordedAt)}';
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     SwitchEvent? lastEvent;
     var frozen = false;
@@ -77,7 +77,8 @@ class SmartAnchorCard extends ConsumerWidget {
     }
     return DashboardCard(
       semanticLabel: smartAnchorHubTitle(context),
-      onTap: () => _showSmartAnchorDetail(context, serviceId: chosen?.serviceId),
+      onTap: () =>
+          _showSmartAnchorDetail(context, serviceId: chosen?.serviceId),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -648,60 +649,86 @@ class _SmartAnchorDetailViewState extends ConsumerState<SmartAnchorDetailView> {
           if (selected != null) ...[
             const SizedBox(height: 18),
             generateSection(
-              title: zh ? '链路质量 · 最近匹配的服务探测' : 'Link quality · Last matching service probe',
+              title: zh
+                  ? '链路质量 · 最近匹配的服务探测'
+                  : 'Link quality · Last matching service probe',
               items: [
                 for (final memberId in selected.members)
-                  Builder(builder: (context) {
-                    final group = groups.getGroup(
-                      smartGroupNameForId(memberId, serviceById),
-                    );
-                    final node = group?.now;
-                    final service = serviceById[memberId];
-                    if (service?.isEnabled != true || !proxyRunning) {
+                  Builder(
+                    builder: (context) {
+                      final group = groups.getGroup(
+                        smartGroupNameForId(memberId, serviceById),
+                      );
+                      final node = group?.now;
+                      final service = serviceById[memberId];
+                      if (service?.isEnabled != true || !proxyRunning) {
+                        return DecorationListItem(
+                          title: Text(service?.displayName ?? memberId),
+                          subtitle: Text(
+                            zh
+                                ? '未启用或代理已暂停'
+                                : 'Service disabled or proxy stopped',
+                          ),
+                        );
+                      }
+                      final meta = node == null
+                          ? null
+                          : input.metadataByProxy[node];
+                      final check = node == null
+                          ? null
+                          : input.accessByService[memberId]?[node];
+                      final age = check == null
+                          ? -1
+                          : DateTime.now().millisecondsSinceEpoch -
+                                check.checkedAt;
+                      final matched =
+                          check != null &&
+                              check.borrowedFrom == null &&
+                              check.serviceId == memberId &&
+                              check.proxyName == node &&
+                              check.egressIp.isNotEmpty &&
+                              check.egressIp == meta?.egressIp &&
+                              age >= 0 &&
+                              age <= const Duration(minutes: 2).inMilliseconds
+                          ? check
+                          : null;
+                      final verdict = matched == null
+                          ? (zh ? '待验证，未确认当前出口' : 'Awaiting a matching probe')
+                          : matched.isAccessible
+                          ? (zh ? '上次探测可达' : 'Last probe reachable')
+                          : (zh
+                                ? '上次探测未确认可达'
+                                : 'Last probe did not confirm reachability');
+                      final summary = matched != null && node != null
+                          ? ref
+                                .read(smartAnchorProvider.notifier)
+                                .linkQuality(memberId, node)
+                          : null;
+                      final rate = summary?.successRate;
+                      final jitter = summary?.latencyVariationMs;
                       return DecorationListItem(
                         title: Text(service?.displayName ?? memberId),
-                        subtitle: Text(zh ? '未启用或代理已暂停' : 'Service disabled or proxy stopped'),
+                        subtitle: Text(
+                          [
+                            verdict,
+                            if (matched != null) _hhmm(matched.checkedAt),
+                            if (summary != null)
+                              rate == null
+                                  ? (zh
+                                        ? '样本不足（${summary.samples}/3）'
+                                        : 'Insufficient samples (${summary.samples}/3)')
+                                  : (zh
+                                        ? '近 10 分钟成功率 ${(rate * 100).round()}%'
+                                        : 'Last 10 min success ${(rate * 100).round()}%'),
+                            if (jitter != null)
+                              zh
+                                  ? '延迟波动 ${jitter.toStringAsFixed(0)} ms'
+                                  : 'Delay variation ${jitter.toStringAsFixed(0)} ms',
+                          ].join(' · '),
+                        ),
                       );
-                    }
-                    final meta = node == null ? null : input.metadataByProxy[node];
-                    final check = node == null ? null : input.accessByService[memberId]?[node];
-                    final age = check == null
-                        ? -1
-                        : DateTime.now().millisecondsSinceEpoch - check.checkedAt;
-                    final matched = check != null &&
-                            check.borrowedFrom == null &&
-                            check.serviceId == memberId &&
-                            check.proxyName == node &&
-                            check.egressIp.isNotEmpty &&
-                            check.egressIp == meta?.egressIp &&
-                            age >= 0 &&
-                            age <= const Duration(minutes: 2).inMilliseconds
-                        ? check
-                        : null;
-                    final verdict = matched == null
-                        ? (zh ? '待验证，未确认当前出口' : 'Awaiting a matching probe')
-                        : matched.isAccessible
-                        ? (zh ? '上次探测可达' : 'Last probe reachable')
-                        : (zh ? '上次探测未确认可达' : 'Last probe did not confirm reachability');
-                    final summary = matched != null && node != null
-                        ? ref.read(smartAnchorProvider.notifier).linkQuality(memberId, node)
-                        : null;
-                    final rate = summary?.successRate;
-                    final jitter = summary?.latencyVariationMs;
-                    return DecorationListItem(
-                      title: Text(service?.displayName ?? memberId),
-                      subtitle: Text([
-                        verdict,
-                        if (matched != null) _hhmm(matched.checkedAt),
-                        if (summary != null)
-                          rate == null
-                              ? (zh ? '样本不足（${summary.samples}/3）' : 'Insufficient samples (${summary.samples}/3)')
-                              : (zh ? '近 10 分钟成功率 ${(rate * 100).round()}%' : 'Last 10 min success ${(rate * 100).round()}%'),
-                        if (jitter != null)
-                          zh ? '延迟波动 ${jitter.toStringAsFixed(0)} ms' : 'Delay variation ${jitter.toStringAsFixed(0)} ms',
-                      ].join(' · ')),
-                    );
-                  }),
+                    },
+                  ),
               ],
             ),
           ],
@@ -819,7 +846,9 @@ class _SmartAnchorDetailViewState extends ConsumerState<SmartAnchorDetailView> {
                 },
               ),
             Text(
-              zh ? '以上为历史记录，不代表当前出口。' : 'Historical observations, not the current exit.',
+              zh
+                  ? '以上为历史记录，不代表当前出口。'
+                  : 'Historical observations, not the current exit.',
               style: AppTextStyle.footnote.of(context),
             ),
           ],
@@ -913,7 +942,11 @@ class _SmartAnchorDetailViewState extends ConsumerState<SmartAnchorDetailView> {
             items: [
               DecorationListItem(
                 title: Text(zh ? '智能锚点设置' : 'Smart anchor settings'),
-                subtitle: Text(zh ? '服务规则、备用与自动切换' : 'Services, standby, and automatic switching'),
+                subtitle: Text(
+                  zh
+                      ? '服务规则、备用与自动切换'
+                      : 'Services, standby, and automatic switching',
+                ),
                 onPressed: () => BaseNavigator.push(
                   context,
                   const SmartAnchorSettingsView(),

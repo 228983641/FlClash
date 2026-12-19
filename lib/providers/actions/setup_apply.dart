@@ -333,9 +333,10 @@ class _SetupConfigApplier {
             ), built.via),
             _ => const AppliedFallback(),
           };
-          if (onceApplied case AppliedRunning(
-            :final md5,
-          ) when md5 == globalState.lastConfigMd5 && !force && !selectionDiffers) {
+          if (onceApplied case AppliedRunning(:final md5)
+              when md5 == globalState.lastConfigMd5 &&
+                  !force &&
+                  !selectionDiffers) {
             unchanged = onceApplied;
             return;
           }
@@ -362,21 +363,18 @@ class _SetupConfigApplier {
         }
         if (!profileFailed && selectionDiffers && profile != null) {
           final profileId = profile.id;
-          _ref
-              .read(profilesProvider.notifier)
-              .updateProfile(
-                profileId,
-                (latest) {
-                  final selections = Map<String, String>.of(latest.selectedMap);
-                  for (final entry in sanitizedSelectedMap.entries) {
-                    if (entry.value != rawSelectedMap[entry.key] &&
-                        selections[entry.key] == rawSelectedMap[entry.key]) {
-                      selections[entry.key] = entry.value;
-                    }
-                  }
-                  return latest.copyWith(selectedMap: selections);
-                },
-              );
+          _ref.read(profilesProvider.notifier).updateProfile(profileId, (
+            latest,
+          ) {
+            final selections = Map<String, String>.of(latest.selectedMap);
+            for (final entry in sanitizedSelectedMap.entries) {
+              if (entry.value != rawSelectedMap[entry.key] &&
+                  selections[entry.key] == rawSelectedMap[entry.key]) {
+                selections[entry.key] = entry.value;
+              }
+            }
+            return latest.copyWith(selectedMap: selections);
+          });
         }
         await _recordApplied(onceApplied, onUpdated: onUpdated);
       },

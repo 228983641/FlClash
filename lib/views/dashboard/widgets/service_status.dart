@@ -168,7 +168,9 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
                       : (constraints.maxHeight - gaps) / rowCount;
                   // Four readable rows fit the normal fixed-height layout.
                   // At extreme zoom keep minimum readable rows and scroll.
-                  final height = available.clamp(24 * scale, 46 * scale).toDouble();
+                  final height = available
+                      .clamp(24 * scale, 46 * scale)
+                      .toDouble();
                   return SingleChildScrollView(
                     primary: false,
                     child: _ServiceGrid(

@@ -317,9 +317,7 @@ void main() {
       egressLookup: (_) async => null,
       serviceCheckLookup: (_, _) async {
         return {
-          ServiceTarget.claude: const ServiceCheck(
-            ServiceProbeStatus.timeout,
-          ),
+          ServiceTarget.claude: const ServiceCheck(ServiceProbeStatus.timeout),
         };
       },
       geoLookup:
@@ -528,9 +526,7 @@ void main() {
       );
       expect(
         wafPassFromTraceProbe(
-          const OutboundIpResult(
-            body: '<title>Just a moment...</title>',
-          ),
+          const OutboundIpResult(body: '<title>Just a moment...</title>'),
         ),
         isFalse,
       );
@@ -540,10 +536,7 @@ void main() {
         ),
         isFalse,
       );
-      expect(
-        wafPassFromTraceProbe(const OutboundIpResult(body: 'ok')),
-        isTrue,
-      );
+      expect(wafPassFromTraceProbe(const OutboundIpResult(body: 'ok')), isTrue);
     });
 
     test('the prober feeds the waf verdict into the geo lookup', () async {

@@ -276,7 +276,9 @@ class ProxyCard extends ConsumerWidget {
                         routeRowDetail(
                           row,
                           first: firstRouteRow,
-                          zh: context.appLocalizations.localeName.startsWith('zh'),
+                          zh: context.appLocalizations.localeName.startsWith(
+                            'zh',
+                          ),
                         ),
                         maxLines: 1,
                         style: typeStyle,

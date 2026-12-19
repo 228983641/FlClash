@@ -1142,8 +1142,9 @@ void main() {
       await tester.pump();
       await tester.pump(commonDuration);
       await tester.pump();
-      final route = containerOf(tester).read(routeTrackerProvider.notifier)
-          as _MutableRoute;
+      final route =
+          containerOf(tester).read(routeTrackerProvider.notifier)
+              as _MutableRoute;
       final ips = ipsOf(tester);
       const secondIp = '198.51.100.7';
 
@@ -1151,7 +1152,10 @@ void main() {
       expect(find.text('Direct-route probe'), findsOneWidget);
       expect(lookups, [_ip]);
 
-      final secondRoute = _checkedRoute.copyWith(routeVersion: 2, proxied: true);
+      final secondRoute = _checkedRoute.copyWith(
+        routeVersion: 2,
+        proxied: true,
+      );
       // Pending and disconnected states animate indefinitely. Advance a
       // bounded frame sequence instead of waiting for no scheduled frames.
       route.replace(secondRoute);

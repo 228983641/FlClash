@@ -54,10 +54,9 @@ class ProxiesListView extends ConsumerWidget {
         illustration: NullStatusIllustration.proxies,
         label: appLocalizations.nullTip(appLocalizations.proxies),
       ),
-      child: _GroupList(
-        [for (final group in groups) projections[group.name]!.group],
-        projections,
-      ),
+      child: _GroupList([
+        for (final group in groups) projections[group.name]!.group,
+      ], projections),
     );
   }
 }
@@ -114,7 +113,8 @@ class _GroupListState extends ConsumerState<_GroupList> {
         final rowCount = (group.all.length + _columns - 1) ~/ _columns;
         final rowExtent = getRowExtent(
           state.proxyCardType,
-          routeDetails: widget.projections[group.name]?.rows.isNotEmpty ?? false,
+          routeDetails:
+              widget.projections[group.name]?.rows.isNotEmpty ?? false,
         );
         return headerExtent + _rowsExtent(rowCount, rowExtent);
       },
@@ -336,7 +336,15 @@ class _GroupSliverState extends ConsumerState<_GroupSliver>
     final row = rows?[proxy.name];
     final first = rows?.keys.firstOrNull == proxy.name;
     return MemoBuilder(
-      inputs: [proxy, group.name, group.type, group.testUrl, cardType, row, first],
+      inputs: [
+        proxy,
+        group.name,
+        group.type,
+        group.testUrl,
+        cardType,
+        row,
+        first,
+      ],
       builder: (context) => SurfaceScope(
         level: context.raisedSurfaceLevel,
         child: Padding(
@@ -598,7 +606,12 @@ class ListHeader extends ConsumerWidget {
               child: Row(
                 children: [
                   _GroupIcon(src: group.icon, name: groupName),
-                  Flexible(child: _GroupSummary(groupName: groupName, policyNotice: policyNotice)),
+                  Flexible(
+                    child: _GroupSummary(
+                      groupName: groupName,
+                      policyNotice: policyNotice,
+                    ),
+                  ),
                 ],
               ),
             ),

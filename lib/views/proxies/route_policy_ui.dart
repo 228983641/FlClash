@@ -11,15 +11,23 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 bool _isControl(Proxy proxy) =>
-    const {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS', 'COMPATIBLE'}.contains(proxy.name) ||
+    const {
+      'DIRECT',
+      'REJECT',
+      'REJECT-DROP',
+      'PASS',
+      'COMPATIBLE',
+    }.contains(proxy.name) ||
     GroupTypeExtension.getGroupType(proxy.type) != null;
 
-String routeTypePreferenceLabel(RouteTypePreference value, {required bool zh}) =>
-    switch (value) {
-      RouteTypePreference.all => zh ? '全部显示' : 'Show all',
-      RouteTypePreference.residential => zh ? '只显示家宽' : 'Residential only',
-      RouteTypePreference.datacenter => zh ? '只显示机房' : 'Datacenter only',
-    };
+String routeTypePreferenceLabel(
+  RouteTypePreference value, {
+  required bool zh,
+}) => switch (value) {
+  RouteTypePreference.all => zh ? '全部显示' : 'Show all',
+  RouteTypePreference.residential => zh ? '只显示家宽' : 'Residential only',
+  RouteTypePreference.datacenter => zh ? '只显示机房' : 'Datacenter only',
+};
 
 class ProxyRouteProjection {
   const ProxyRouteProjection({
@@ -55,7 +63,9 @@ class ProxyRouteProjection {
     activeExcluded,
     noVerifiedMatch,
     waitingForNetwork,
-    Object.hashAllUnordered(rows.entries.map((entry) => Object.hash(entry.key, entry.value))),
+    Object.hashAllUnordered(
+      rows.entries.map((entry) => Object.hash(entry.key, entry.value)),
+    ),
   );
 
   String? statusNotice(BuildContext context) {
@@ -66,7 +76,9 @@ class ProxyRouteProjection {
       if (noVerifiedMatch)
         zh ? '暂无已核验、符合筛选的节点' : 'No verified nodes match this filter',
       if (waitingForNetwork)
-        zh ? '未确认网络可用，保持当前节点' : 'Network availability unconfirmed; keeping the current route',
+        zh
+            ? '未确认网络可用，保持当前节点'
+            : 'Network availability unconfirmed; keeping the current route',
     ];
     return messages.isEmpty ? null : messages.join(' · ');
   }
@@ -92,7 +104,8 @@ ProxyRouteProjection projectProxyRoutes(
   required int? profileId,
 }) {
   final anchor = ref.read(smartAnchorProvider.notifier);
-  final serviceId = effectiveSmartServices(input)
+  final serviceId =
+      effectiveSmartServices(input)
           .where((service) => smartGroupName(service) == group.name)
           .firstOrNull
           ?.serviceId ??
@@ -103,7 +116,8 @@ ProxyRouteProjection projectProxyRoutes(
   final visible = {for (final item in group.all) item.name: item};
   final orderedLeaves = <String>{
     for (final item in original.all)
-      if (recommended && visible.containsKey(item.name) && !_isControl(item)) item.name,
+      if (recommended && visible.containsKey(item.name) && !_isControl(item))
+        item.name,
     for (final item in group.all)
       if (!_isControl(item)) item.name,
   };
@@ -117,13 +131,16 @@ ProxyRouteProjection projectProxyRoutes(
     routeNames: orderedLeaves,
     preserveOrder: !recommended,
   );
-  final activeExcluded = filter != RouteTypePreference.all &&
+  final activeExcluded =
+      filter != RouteTypePreference.all &&
       primaryName != null &&
-      anchor.routeRankSnapshot(
-        serviceId: serviceId,
-        primaryName: primaryName,
-        routeNames: [primaryName],
-      ).isEmpty;
+      anchor
+          .routeRankSnapshot(
+            serviceId: serviceId,
+            primaryName: primaryName,
+            routeNames: [primaryName],
+          )
+          .isEmpty;
   final renderedNames = {for (final row in rows) row.name};
   final rowByName = {
     for (final row in rows)
@@ -137,22 +154,27 @@ ProxyRouteProjection projectProxyRoutes(
         row.name: row,
   };
   return ProxyRouteProjection(
-    group: group.copyWith(all: [
-      if (recommended) ...[
-        for (final row in rows)
-          if (visible[row.name] case final Proxy item) item,
-        for (final item in group.all)
-          if (_isControl(item)) item,
-      ] else
-        for (final item in group.all)
-          if (_isControl(item) || renderedNames.contains(item.name)) item,
-    ]),
+    group: group.copyWith(
+      all: [
+        if (recommended) ...[
+          for (final row in rows)
+            if (visible[row.name] case final Proxy item) item,
+          for (final item in group.all)
+            if (_isControl(item)) item,
+        ] else
+          for (final item in group.all)
+            if (_isControl(item) || renderedNames.contains(item.name)) item,
+      ],
+    ),
     rows: rowByName,
     recommended: recommended,
     activeExcluded: activeExcluded,
-    noVerifiedMatch: filter != RouteTypePreference.all &&
-        orderedLeaves.isNotEmpty && rows.isEmpty,
-    waitingForNetwork: serviceId.isNotEmpty &&
+    noVerifiedMatch:
+        filter != RouteTypePreference.all &&
+        orderedLeaves.isNotEmpty &&
+        rows.isEmpty,
+    waitingForNetwork:
+        serviceId.isNotEmpty &&
         anchor.routeRecoveryWaitingForNetwork(serviceId, primaryName),
   );
 }

@@ -87,9 +87,7 @@ class _SetupProfileBuilder {
         () async => buildSmartConfigWithRanking(
           rawConfig,
           smartAnchorInput,
-          delays: flattenDelays(
-            _ref.read(delayDataSourceProvider)
-          ),
+          delays: flattenDelays(_ref.read(delayDataSourceProvider)),
         ),
         detail:
             'sources=${smartAnchorInput.aggregationSources.length} services=${enabledServices.length}',

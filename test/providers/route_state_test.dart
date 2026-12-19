@@ -348,27 +348,29 @@ void main() {
     });
 
     for (final close in [false, true]) {
-      testWidgets('a previously synced route is unverified after loss ($close)',
-          (tester) async {
-        final container = build();
-        trackerOf(container).attach();
-        await tester.pump();
-        final previous = stateOf(container);
-        expect(previous.synced && previous.live, isTrue);
+      testWidgets(
+        'a previously synced route is unverified after loss ($close)',
+        (tester) async {
+          final container = build();
+          trackerOf(container).attach();
+          await tester.pump();
+          final previous = stateOf(container);
+          expect(previous.synced && previous.live, isTrue);
 
-        if (close) {
-          unawaited(feeds.single.close());
-        } else {
-          feeds.single.addError(TimeoutException('route feed lost'));
-        }
-        await tester.pump();
-        expect(stateOf(container).synced, isFalse);
-        expect(stateOf(container).live, isFalse);
+          if (close) {
+            unawaited(feeds.single.close());
+          } else {
+            feeds.single.addError(TimeoutException('route feed lost'));
+          }
+          await tester.pump();
+          expect(stateOf(container).synced, isFalse);
+          expect(stateOf(container).live, isFalse);
 
-        await tester.pump(const Duration(seconds: 1));
-        expect(stateOf(container).synced && stateOf(container).live, isTrue);
-        expect(stateOf(container).hostEpoch, previous.hostEpoch + 1);
-      });
+          await tester.pump(const Duration(seconds: 1));
+          expect(stateOf(container).synced && stateOf(container).live, isTrue);
+          expect(stateOf(container).hostEpoch, previous.hostEpoch + 1);
+        },
+      );
     }
 
     testWidgets('letting go stops asking again', (tester) async {

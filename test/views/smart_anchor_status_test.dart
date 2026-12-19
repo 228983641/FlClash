@@ -76,24 +76,25 @@ void main() {
     });
   }
 
-  testWidgets('running proxy shows real-node empty quality and sampling entry', (
-    tester,
-  ) async {
-    final service = await _pumpSamplingScenario(
-      tester,
-      isStarted: true,
-      node: 'local-node',
-    );
-    expect(find.text('Download sampling unavailable'), findsNothing);
-    expect(find.textContaining('Insufficient samples (0/3)'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Sample download rate: $service'),
-      100,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Sample download rate: $service'), findsOneWidget);
-  });
+  testWidgets(
+    'running proxy shows real-node empty quality and sampling entry',
+    (tester) async {
+      final service = await _pumpSamplingScenario(
+        tester,
+        isStarted: true,
+        node: 'local-node',
+      );
+      expect(find.text('Download sampling unavailable'), findsNothing);
+      expect(find.textContaining('Insufficient samples (0/3)'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Sample download rate: $service'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sample download rate: $service'), findsOneWidget);
+    },
+  );
 
   for (final mode in [
     ServiceRestrictionMode.strict,

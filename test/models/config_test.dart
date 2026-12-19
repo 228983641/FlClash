@@ -419,36 +419,50 @@ void main() {
       expect(restored.acceptedDisclaimerVersion, lessThan(disclaimerVersion));
     });
 
-    test('every dashboard widget serializes; old path aliases merge on read', () {
-      const props = AppSettingProps(dashboardWidgets: DashboardWidget.values);
-      expect(
-        props.toJson()['dashboardWidgets'],
-        DashboardWidget.values.map((card) => card.name).toList(),
-      );
-      final restored = roundTrip(props.toJson, AppSettingProps.fromJson);
-      expect(
-        restored.dashboardWidgets,
-        DashboardWidget.values.where((card) => card != DashboardWidget.smartAnchorPath),
-      );
-    });
+    test(
+      'every dashboard widget serializes; old path aliases merge on read',
+      () {
+        const props = AppSettingProps(dashboardWidgets: DashboardWidget.values);
+        expect(
+          props.toJson()['dashboardWidgets'],
+          DashboardWidget.values.map((card) => card.name).toList(),
+        );
+        final restored = roundTrip(props.toJson, AppSettingProps.fromJson);
+        expect(
+          restored.dashboardWidgets,
+          DashboardWidget.values.where(
+            (card) => card != DashboardWidget.smartAnchorPath,
+          ),
+        );
+      },
+    );
 
-    test('one anchor card replaces both old slots in first existing position', () {
-      expect(
-        dashboardWidgetsFromJson([
-          'currentOutbound',
-          'smartAnchorPath',
-          'memoryInfo',
-          'smartAnchor',
-        ]),
-        [
-          DashboardWidget.currentOutbound,
-          DashboardWidget.smartAnchor,
-          DashboardWidget.memoryInfo,
-        ],
-      );
-      expect(androidDefaultDashboardWidgets, isNot(contains(DashboardWidget.smartAnchorPath)));
-      expect(defaultDashboardWidgets, isNot(contains(DashboardWidget.smartAnchorPath)));
-    });
+    test(
+      'one anchor card replaces both old slots in first existing position',
+      () {
+        expect(
+          dashboardWidgetsFromJson([
+            'currentOutbound',
+            'smartAnchorPath',
+            'memoryInfo',
+            'smartAnchor',
+          ]),
+          [
+            DashboardWidget.currentOutbound,
+            DashboardWidget.smartAnchor,
+            DashboardWidget.memoryInfo,
+          ],
+        );
+        expect(
+          androidDefaultDashboardWidgets,
+          isNot(contains(DashboardWidget.smartAnchorPath)),
+        );
+        expect(
+          defaultDashboardWidgets,
+          isNot(contains(DashboardWidget.smartAnchorPath)),
+        );
+      },
+    );
 
     test('custom values survive round-trip', () {
       const props = AppSettingProps(

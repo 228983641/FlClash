@@ -229,12 +229,13 @@ typedef CoreServiceCheckLookup =
       List<ServiceTarget> targets,
     );
 
-typedef GeoLookup = Future<NodeMetadataCache?> Function({
-  required String ip,
-  required String proxyName,
-  required String entryServer,
-  required bool wafPass,
-});
+typedef GeoLookup =
+    Future<NodeMetadataCache?> Function({
+      required String ip,
+      required String proxyName,
+      required String entryServer,
+      required bool wafPass,
+    });
 
 typedef WafLookup = Future<bool> Function(String proxyName);
 
