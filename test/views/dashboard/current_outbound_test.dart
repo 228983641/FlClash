@@ -135,19 +135,21 @@ class _Ips extends OutboundIpProbe {
     String countryCode, {
     String ip = _ip,
     RouteStamp stamp = _routeStamp,
+    ProbeMeasurement? measurement,
   }) => state = RoutedProbeState({
     routedOutbound: ProbeEntry(
       phase: ProbePhase.fresh,
       value: IpInfo(ip: ip, countryCode: countryCode),
       stamp: stamp,
+      measurement: measurement,
     ),
   });
 }
 
-OutboundIp _address({int coreEpoch = 1}) => OutboundIp(
+OutboundIp _address({int coreEpoch = 1, int delayMs = 0}) => OutboundIp(
   url: 'https://www.cloudflare.com/cdn-cgi/trace',
   body: 'ip=$_ip\nloc=GB\n',
-  delay: 0,
+  delay: delayMs,
   chains: const [],
   stamp: RouteStampDto(epoch: coreEpoch, version: 1),
 );
@@ -1146,14 +1148,20 @@ void main() {
       expect(find.text('Checking rule-route exit'), findsOneWidget);
 
       // A late report from the independent direct route is not this exit.
-      ips.moveTo('DE', ip: '192.0.2.22');
+      ips.moveTo(
+        'DE',
+        ip: '192.0.2.22',
+        measurement: (observedAt: DateTime(2026, 1, 1), responseDelayMs: 999),
+      );
       await tester.pumpAndSettle();
       expect(find.text('192.0.2.22'), findsNothing);
+      expect(find.text('999 ms'), findsNothing);
       expect(lookups, [_ip]);
 
       ips.moveTo(
         'DE',
         ip: secondIp,
+        measurement: (observedAt: DateTime(2026, 1, 1), responseDelayMs: 42),
         stamp: const RouteStamp(
           coreEpoch: 1,
           routeVersion: 2,
@@ -1164,13 +1172,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(secondIp), findsOneWidget);
       expect(find.text('Rule-route probe'), findsOneWidget);
+      expect(find.text('42 ms'), findsOneWidget);
+      expect(find.text('DE'), findsOneWidget);
       expect(lookups, [_ip, secondIp]);
 
       route.replace(secondRoute.copyWith(synced: false, live: false));
       await tester.pumpAndSettle();
       expect(find.text('Waiting for route'), findsOneWidget);
       expect(find.text(secondIp), findsNothing);
+      expect(find.text('42 ms'), findsNothing);
+      expect(find.text('DE'), findsNothing);
+      expect(find.text('Unmeasured'), findsOneWidget);
+      expect(find.text('Unknown'), findsOneWidget);
       expect(_flag('DE'), findsNothing);
+    });
+
+    testWidgets('reports delay and estimate from the same network response', (
+      tester,
+    ) async {
+      final mocks = coreMocks();
+      _whenProbed(mocks.api).thenAnswer((_) async => _address(delayMs: 73));
+      await tester.pumpWidget(_probingApp(mocks.controller));
+      await tester.pump();
+      await tester.pump(commonDuration);
+
+      expect(find.text(_ip), findsOneWidget);
+      expect(find.text('Probe latency'), findsOneWidget);
+      expect(find.text('73 ms'), findsOneWidget);
+      expect(find.text('IP-estimated region'), findsOneWidget);
+      expect(find.text('GB'), findsOneWidget);
+      _verifyProbed(mocks.api, times: 1);
     });
 
     testWidgets('that fails once keeps checking for a second answer', (

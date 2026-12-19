@@ -93,6 +93,18 @@ class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
     final qualityLoading =
         qualityState != null && quality == null && qualityState.isLoading;
     final countryCode = ipInfo?.countryCode ?? '';
+    final measurement = confirmed && phase == ProbePhase.fresh && ipInfo != null
+        ? entry.measurement
+        : null;
+    final region = countryCode.trim().toUpperCase();
+    // A country code is an estimate provided by that request's IP source,
+    // not GPS/city data or the profile's configured node location.
+    final estimatedRegion = measurement != null &&
+            RegExp(r'^[A-Z]{2}$').hasMatch(region) &&
+            region != 'XX' &&
+            region != 'ZZ'
+        ? region
+        : null;
     return _ExitColumn(
       // Also drop the flag's visual transition when the route changes;
       // the prior country must not linger with a new pending route.
@@ -105,6 +117,8 @@ class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
         route.synced,
       )),
       probeLabel: probeLabel,
+      measurement: measurement,
+      estimatedRegion: estimatedRegion,
       probeDescription: zh
           ? '只代表本次测试请求，不代表节点资料或所有应用流量。'
           : 'This exit belongs only to the test request, not node metadata or all app traffic.',
@@ -168,6 +182,8 @@ class _ExitColumn extends StatelessWidget {
     super.key,
     required this.probeLabel,
     required this.probeDescription,
+    this.measurement,
+    this.estimatedRegion,
     required this.header,
     required this.running,
     required this.suspended,
@@ -182,6 +198,8 @@ class _ExitColumn extends StatelessWidget {
 
   final String probeLabel;
   final String probeDescription;
+  final ProbeMeasurement? measurement;
+  final String? estimatedRegion;
   final Widget header;
   final bool running;
   final bool suspended;
@@ -222,6 +240,8 @@ class _ExitColumn extends StatelessWidget {
           if (density.isDesktop) const Spacer() else const SizedBox(height: 16),
           _Cells(
             quality: quality,
+            measurement: measurement,
+            estimatedRegion: estimatedRegion,
             loading: loading,
             active: running && !suspended,
             gap: metrics.cellGap,
@@ -235,12 +255,16 @@ class _ExitColumn extends StatelessWidget {
 class _Cells extends StatelessWidget {
   const _Cells({
     required this.quality,
+    required this.measurement,
+    required this.estimatedRegion,
     required this.loading,
     required this.active,
     required this.gap,
   });
 
   final IpQuality? quality;
+  final ProbeMeasurement? measurement;
+  final String? estimatedRegion;
   final bool loading;
   final bool active;
   final double gap;
@@ -248,6 +272,9 @@ class _Cells extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
+    final zh = appLocalizations.localeName.startsWith('zh');
+    final measuredWhen = measurement?.observedAt.showTime;
+    final latency = measurement?.responseDelayMs;
     final organization = switch (quality) {
       IpQuality(organization: final name?) when name.isNotEmpty => name,
       IpQuality(asn: final asn?) => 'AS$asn',
@@ -268,6 +295,30 @@ class _Cells extends StatelessWidget {
                 : loading
                 ? SkeletonText(width: 96, style: _cellStyle(context))
                 : const _Placeholder(),
+          ),
+        ),
+        Flexible(
+          child: Tooltip(
+            message: zh
+                ? '同一探测请求收到响应头的耗时${measuredWhen == null ? '' : '：$measuredWhen'}'
+                : 'Time to response headers for the same probe${measuredWhen == null ? '' : ': $measuredWhen'}',
+            child: _Cell(
+              label: zh ? '探测延迟' : 'Probe latency',
+              value: _CellText(latency == null
+                  ? (zh ? '待测' : 'Unmeasured')
+                  : '$latency ms'),
+            ),
+          ),
+        ),
+        Flexible(
+          child: Tooltip(
+            message: zh
+                ? '同一测试出口的 IP 估计地区，不是定位数据'
+                : 'IP-estimated region of this test exit, not device location',
+            child: _Cell(
+              label: zh ? 'IP 估计地区' : 'IP-estimated region',
+              value: _CellText(estimatedRegion ?? (zh ? '未知' : 'Unknown')),
+            ),
           ),
         ),
       ],

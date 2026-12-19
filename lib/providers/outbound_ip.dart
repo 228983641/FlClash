@@ -49,6 +49,12 @@ class OutboundIpProbe extends _$OutboundIpProbe
         coreEpoch: result.coreEpoch,
         routeVersion: result.routeVersion,
         timedOut: result.error == probeErrorTimeout,
+        measurement: value == null || result.reused
+            ? null
+            : (
+                observedAt: DateTime.now(),
+                responseDelayMs: result.delay > 0 ? result.delay : null,
+              ),
       ),
       // A node leaves through the same address whatever it is asked for.
       if (value != null && exit != null && exit != target)

@@ -13,14 +13,25 @@ enum ProbePhase { empty, probing, fresh, failed }
 
 typedef ProbeKept<V> = ({V value, String route});
 
+/// An optional measurement from the request that produced the answer.
+/// A reused, synthesized or pending answer carries no fresh measurement.
+typedef ProbeMeasurement = ({DateTime observedAt, int? responseDelayMs});
+
 @immutable
 class ProbeEntry<V> {
-  const ProbeEntry({required this.phase, this.value, this.stamp, this.kept});
+  const ProbeEntry({
+    required this.phase,
+    this.value,
+    this.stamp,
+    this.kept,
+    this.measurement,
+  });
 
   final ProbePhase phase;
   final V? value;
   final RouteStamp? stamp;
   final ProbeKept<V>? kept;
+  final ProbeMeasurement? measurement;
 
   bool get isLoading => phase == ProbePhase.probing;
 
@@ -30,10 +41,11 @@ class ProbeEntry<V> {
       other.phase == phase &&
       other.value == value &&
       other.stamp == stamp &&
-      other.kept == kept;
+      other.kept == kept &&
+      other.measurement == measurement;
 
   @override
-  int get hashCode => Object.hash(phase, value, stamp, kept);
+  int get hashCode => Object.hash(phase, value, stamp, kept, measurement);
 }
 
 @immutable
@@ -68,6 +80,7 @@ class ProbeAnswer<V> {
     this.routeVersion,
     this.route,
     this.timedOut = false,
+    this.measurement,
   });
 
   final V? value;
@@ -75,6 +88,7 @@ class ProbeAnswer<V> {
   final int? coreEpoch;
   final int? routeVersion;
   final bool timedOut;
+  final ProbeMeasurement? measurement;
 }
 
 /// Keeps one answer per target and only ever shows one that still describes
@@ -393,6 +407,7 @@ mixin RoutedProbe<K, V>
       value: value,
       stamp: stamp,
       kept: route == null ? null : (value: value, route: route),
+      measurement: answer.measurement,
     );
   }
 
