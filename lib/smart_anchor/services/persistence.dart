@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'route_recovery_policy.dart';
+
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/smart_anchor/models/anchor_path.dart';
 import 'package:fl_clash/smart_anchor/models/node_metadata.dart';
@@ -77,6 +79,7 @@ class SmartAnchorSnapshot {
     this.accessByService = const {},
     this.sharedLockGroupIds = const [],
     this.autoFailoverEnabled = true,
+    this.routeTypePreferencesByProfile = const {},
     this.paths = const {},
     this.aggregationEnabled = false,
     this.aggregationMode = AggregationGroupMode.primaryOnly,
@@ -90,6 +93,7 @@ class SmartAnchorSnapshot {
   final Map<String, Map<String, ServiceAccessResult>> accessByService;
   final List<String> sharedLockGroupIds;
   final bool autoFailoverEnabled;
+  final Map<int, RouteTypePreference> routeTypePreferencesByProfile;
   final Map<String, List<AnchorPathPoint>> paths;
   final bool aggregationEnabled;
   final AggregationGroupMode aggregationMode;
@@ -101,6 +105,9 @@ class SmartAnchorSnapshot {
       'services': [for (final service in services) service.toJson()],
       'sharedLockGroupIds': sharedLockGroupIds,
       'autoFailoverEnabled': autoFailoverEnabled,
+      'routeTypePreferences': _encodeRoutePreferences(
+        routeTypePreferencesByProfile,
+      ),
       'anchors': {
         for (final entry in anchors.entries) entry.key: entry.value.toJson(),
       },
@@ -241,6 +248,9 @@ class SmartAnchorSnapshot {
           ? [for (final id in shared) id.toString()]
           : const [],
       autoFailoverEnabled: json['autoFailoverEnabled'] as bool? ?? true,
+      routeTypePreferencesByProfile: _decodeRoutePreferences(
+        json['routeTypePreferences'],
+      ),
       paths: paths,
       aggregationEnabled: json['aggregationEnabled'] as bool? ?? false,
       aggregationMode: mode,
@@ -257,6 +267,7 @@ class SmartAnchorSnapshot {
       accessByService: accessByService,
       sharedLockGroupIds: sharedLockGroupIds,
       autoFailoverEnabled: autoFailoverEnabled,
+      routeTypePreferencesByProfile: routeTypePreferencesByProfile,
       paths: paths,
       aggregationMode: aggregationMode,
       aggregationSources: aggregationSources,
@@ -286,6 +297,7 @@ class SmartAnchorStore {
   static const sharedGroupsKey = 'config:sharedGroups';
 
   static const autoFailoverKey = 'config:autoFailover';
+  static const routeTypePreferencesKey = 'config:routeTypePreferences';
 
   static const aggregationEnabledKey = 'config:aggregationEnabled';
 
@@ -321,6 +333,9 @@ class SmartAnchorStore {
     final access = <String, Map<String, ServiceAccessResult>>{};
     final paths = <String, List<AnchorPathPoint>>{};
     final switchEvents = <String, List<SwitchEvent>>{};
+    final routeTypePreferencesByProfile = _readRoutePreferences(
+      all[routeTypePreferencesKey],
+    );
     final autoFailoverRaw = all[autoFailoverKey];
     var autoFailoverEnabled = true;
     if (autoFailoverRaw != null) {
@@ -386,6 +401,7 @@ class SmartAnchorStore {
     }
     for (final entry in all.entries) {
       final key = entry.key;
+      if (key == routeTypePreferencesKey) continue;
       final decoded = json.decode(entry.value);
       if (key.startsWith('path:')) {
         if (decoded is List) {
@@ -451,6 +467,7 @@ class SmartAnchorStore {
       accessByService: access,
       sharedLockGroupIds: sharedIds,
       autoFailoverEnabled: autoFailoverEnabled,
+      routeTypePreferencesByProfile: routeTypePreferencesByProfile,
       paths: paths,
       aggregationEnabled: aggregationEnabled,
       aggregationMode: aggregationMode,
@@ -466,6 +483,9 @@ class SmartAnchorStore {
     ]);
     fresh[sharedGroupsKey] = json.encode(input.sharedLockGroupIds);
     fresh[autoFailoverKey] = json.encode(input.autoFailoverEnabled);
+    fresh[routeTypePreferencesKey] = json.encode(
+      _encodeRoutePreferences(input.routeTypePreferencesByProfile),
+    );
     fresh[aggregationEnabledKey] = json.encode(input.aggregationEnabled);
     fresh[aggregationModeKey] = json.encode(input.aggregationMode.name);
     if (input.aggregationSources.isNotEmpty) {
@@ -523,4 +543,32 @@ class SmartAnchorStore {
   Future<void> deleteAnchor(String serviceId) {
     return records.delete(anchorKey(serviceId));
   }
+}
+
+Map<String, String> _encodeRoutePreferences(
+  Map<int, RouteTypePreference> values,
+) => {
+  for (final entry in values.entries) entry.key.toString(): entry.value.name,
+};
+
+Map<int, RouteTypePreference> _readRoutePreferences(String? raw) {
+  if (raw == null) return const {};
+  try {
+    return _decodeRoutePreferences(json.decode(raw));
+  } on FormatException {
+    return const {};
+  }
+}
+
+Map<int, RouteTypePreference> _decodeRoutePreferences(Object? values) {
+  if (values is! Map) return const {};
+  final result = <int, RouteTypePreference>{};
+  for (final entry in values.entries) {
+    final id = int.tryParse(entry.key.toString());
+    if (id == null) continue;
+    for (final preference in RouteTypePreference.values) {
+      if (preference.name == entry.value) result[id] = preference;
+    }
+  }
+  return Map.unmodifiable(result);
 }

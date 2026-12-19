@@ -9,7 +9,7 @@ import 'package:fl_clash/core/service_probe.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/providers.dart'
-    show groupsProvider, isStartProvider;
+    show groupsProvider, isStartProvider, routeTrackerProvider;
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/smart_anchor/models/anchor_path.dart';
 import 'package:fl_clash/smart_anchor/models/service_anchor.dart';
@@ -22,6 +22,8 @@ import 'package:fl_clash/smart_anchor/services/persistence.dart';
 import 'package:fl_clash/smart_anchor/services/probing.dart';
 import 'package:fl_clash/smart_anchor/services/sa_log.dart';
 import 'package:fl_clash/smart_anchor/services/scoring_engine.dart';
+import 'package:fl_clash/smart_anchor/services/route_recovery_policy.dart';
+import 'package:fl_clash/smart_anchor/services/route_rank_snapshot.dart';
 import 'package:fl_clash/smart_anchor/services/subscription_merger.dart';
 import 'package:fl_clash/smart_anchor/services/service_access.dart';
 import 'package:fl_clash/smart_anchor/services/profile_wiring.dart';
@@ -44,6 +46,16 @@ class SmartAnchor extends _$SmartAnchor {
   bool _probeRunning = false;
   bool _healthProbeRunning = false;
   final _quality = LinkQualityWindow();
+  final _verifiedRouteQuality = LinkQualityWindow();
+  // Existing geo data is keyed by a mutable leaf name. Attribute it to the
+  // active profile only after an observation in this core/profile epoch.
+  int _routeObservationStartMs = 0;
+  int _routeObservationEpoch = 0;
+
+  void _resetRouteObservations() {
+    _routeObservationStartMs = DateTime.now().millisecondsSinceEpoch;
+    _routeObservationEpoch++;
+  }
 
   LinkSummary linkQuality(String service, String node) => _quality.summary((
     profile: ref.read(currentProfileIdProvider),
@@ -106,6 +118,13 @@ class SmartAnchor extends _$SmartAnchor {
 
   @override
   SmartAnchorInput build() {
+    _resetRouteObservations();
+    ref.listen(currentProfileIdProvider, (_, _) => _resetRouteObservations());
+    ref.listen(isStartProvider, (_, _) => _resetRouteObservations());
+    ref.listen(
+      routeTrackerProvider.select((r) => (r.hostEpoch, r.coreEpoch)),
+      (_, _) => _resetRouteObservations(),
+    );
     return const SmartAnchorInput(
       services: [...defaultServiceToggles],
       sharedLockGroupIds: ['google-group'],
@@ -150,6 +169,7 @@ class SmartAnchor extends _$SmartAnchor {
       accessByService: snapshot.accessByService,
       sharedLockGroupIds: snapshot.sharedLockGroupIds,
       autoFailoverEnabled: snapshot.autoFailoverEnabled,
+      routeTypePreferencesByProfile: snapshot.routeTypePreferencesByProfile,
       paths: snapshot.paths,
       aggregationEnabled: snapshot.aggregationEnabled,
       aggregationMode: snapshot.aggregationMode,
@@ -208,6 +228,66 @@ class SmartAnchor extends _$SmartAnchor {
     update(next);
     return next;
   }
+
+  void setRouteTypePreference(RouteTypePreference preference) {
+    final profile = ref.read(currentProfileIdProvider);
+    if (profile == null || state.routeTypePreferenceFor(profile) == preference)
+      return;
+    final values = {...state.routeTypePreferencesByProfile};
+    if (preference == RouteTypePreference.all) {
+      values.remove(profile);
+    } else {
+      values[profile] = preference;
+    }
+    update(
+      state.copyWith(routeTypePreferencesByProfile: Map.unmodifiable(values)),
+    );
+  }
+
+  /// Show the hold only for fresh, directly observed failures, never when the
+  /// service simply has no probe record. No network action is dispatched here.
+  bool routeRecoveryWaitingForNetwork(String serviceId, String? currentName) =>
+      routeRecoveryNeedsLocalProof(
+        smart: state,
+        serviceId: serviceId,
+        currentName: currentName,
+        observedSinceMs: _routeObservationStartMs,
+        now: DateTime.now(),
+      );
+
+  List<RouteRankRow> routeRankSnapshot({
+    required String serviceId,
+    required String? primaryName,
+    required Iterable<String> routeNames,
+  }) => buildRouteRankSnapshot(
+    smart: state,
+    profileId: ref.read(currentProfileIdProvider),
+    serviceId: serviceId,
+    primaryName: primaryName,
+    routeNames: routeNames,
+    observedSinceMs: _routeObservationStartMs,
+    quality: (name) => _verifiedRouteQuality.summary(
+      (
+        profile: ref.read(currentProfileIdProvider),
+        service: serviceId,
+        node: name,
+        ip: state.metadataByProxy[name]?.egressIp ?? '',
+      ),
+      DateTime.now().millisecondsSinceEpoch,
+      sinceMs: _routeObservationStartMs,
+    ),
+    latency: (name) => _verifiedRouteQuality.latestLatency(
+      (
+        profile: ref.read(currentProfileIdProvider),
+        service: serviceId,
+        node: name,
+        ip: state.metadataByProxy[name]?.egressIp ?? '',
+      ),
+      DateTime.now().millisecondsSinceEpoch,
+      sinceMs: _routeObservationStartMs,
+    ),
+    now: DateTime.now(),
+  );
 
   void setAutoFailover(bool enabled) {
     update(state.copyWith(autoFailoverEnabled: enabled));
@@ -453,6 +533,7 @@ class SmartAnchor extends _$SmartAnchor {
   }) async {
     if (_healthProbeRunning || !ref.mounted) return 0;
     _healthProbeRunning = true;
+    final observationEpoch = _routeObservationEpoch;
     var profileChanged = false;
     final subscription = ref.listen(currentProfileIdProvider, (_, _) {
       profileChanged = true;
@@ -467,7 +548,10 @@ class SmartAnchor extends _$SmartAnchor {
       final core = ref.read(coreHandlerProvider);
       final prober = SmartAnchorProber(
         onNativeCheck: (result, check) {
-          if (!ref.mounted || profileChanged) return;
+          if (!ref.mounted ||
+              profileChanged ||
+              observationEpoch != _routeObservationEpoch)
+            return;
           final expected = state.metadataByProxy[result.proxyName]?.egressIp;
           if (expected == null || expected != result.egressIp) return;
           if (check.ip != null && check.ip != expected) return;
@@ -479,26 +563,38 @@ class SmartAnchor extends _$SmartAnchor {
             _ => null,
           };
           if (verdict == null) return;
+          final link = (
+            profile: profile,
+            service: result.serviceId,
+            node: result.proxyName,
+            ip: expected,
+          );
+          final nowMs = DateTime.now().millisecondsSinceEpoch;
           _quality.record(
-            (
-              profile: profile,
-              service: result.serviceId,
-              node: result.proxyName,
-              ip: expected,
-            ),
+            link,
             at: at,
-            now: DateTime.now().millisecondsSinceEpoch,
+            now: nowMs,
             verdict: verdict,
             latencyMs: check.delay,
           );
+          if (check.ip == expected) {
+            _verifiedRouteQuality.record(
+              link,
+              at: at,
+              now: nowMs,
+              verdict: verdict,
+              latencyMs: check.delay,
+            );
+          }
         },
         egressLookup: (_) async => null,
-        geoLookup: ({
-          required ip,
-          required proxyName,
-          required entryServer,
-          required wafPass,
-        }) async => null,
+        geoLookup:
+            ({
+              required ip,
+              required proxyName,
+              required entryServer,
+              required wafPass,
+            }) async => null,
         serviceCheckLookup: (name, targets) => checkServices(
           core,
           proxyName: name,
@@ -518,7 +614,10 @@ class SmartAnchor extends _$SmartAnchor {
           .toList();
       var checked = 0;
       for (var i = 0; i < names.length; i += 4) {
-        if (!ref.mounted || profileChanged) return 0;
+        if (!ref.mounted ||
+            profileChanged ||
+            observationEpoch != _routeObservationEpoch)
+          return 0;
         final outcomes = await Future.wait(
           names
               .skip(i)
@@ -535,7 +634,10 @@ class SmartAnchor extends _$SmartAnchor {
                 ),
               ),
         );
-        if (!ref.mounted || profileChanged) return 0;
+        if (!ref.mounted ||
+            profileChanged ||
+            observationEpoch != _routeObservationEpoch)
+          return 0;
         final access = <String, Map<String, ServiceAccessResult>>{};
         for (final outcome in outcomes) {
           for (final entry in outcome.value.entries) {
@@ -563,6 +665,7 @@ class SmartAnchor extends _$SmartAnchor {
     bool updateThrottle = true,
   }) async {
     if (_probeRunning || !ref.mounted) return 0;
+    final observationEpoch = _routeObservationEpoch;
     var profileChanged = false;
     final profileSubscription = ref.listen(currentProfileIdProvider, (_, _) {
       profileChanged = true;
@@ -676,7 +779,9 @@ class SmartAnchor extends _$SmartAnchor {
           <String, ({Set<String> borrowers, Set<String> nodes})>{};
       const probeConcurrency = 4;
       for (var i = 0; i < targets.length; i += probeConcurrency) {
-        if (!ref.mounted || profileChanged) {
+        if (!ref.mounted ||
+            profileChanged ||
+            observationEpoch != _routeObservationEpoch) {
           return 0;
         }
         final end = i + probeConcurrency < targets.length
@@ -810,7 +915,10 @@ class SmartAnchor extends _$SmartAnchor {
           ),
         );
       }
-      if (!ref.mounted || profileChanged) return 0;
+      if (!ref.mounted ||
+          profileChanged ||
+          observationEpoch != _routeObservationEpoch)
+        return 0;
       if (changed) {
         final nextInput = state.copyWith(
           metadataByProxy: metadata,

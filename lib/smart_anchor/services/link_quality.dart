@@ -43,9 +43,24 @@ class LinkQualityWindow {
     if (_links.length > maxLinks) _links.remove(_links.keys.first);
   }
 
-  LinkSummary summary(LinkKey key, int now) {
+  int? latestLatency(LinkKey key, int now, {int sinceMs = 0}) {
+    final samples = _links[key];
+    if (samples == null) return null;
+    for (final s in samples.reversed) {
+      if (s.at >= sinceMs &&
+          s.at <= now &&
+          now - s.at <= maxAgeMs &&
+          s.verdict == LinkVerdict.success &&
+          (s.latencyMs ?? 0) > 0) {
+        return s.latencyMs;
+      }
+    }
+    return null;
+  }
+
+  LinkSummary summary(LinkKey key, int now, {int sinceMs = 0}) {
     final samples = (_links[key] ?? const <_Sample>[])
-        .where((s) => s.at <= now && now - s.at <= maxAgeMs)
+        .where((s) => s.at >= sinceMs && s.at <= now && now - s.at <= maxAgeMs)
         .toList();
     final good = samples.where((s) => s.verdict == LinkVerdict.success);
     final delays = [

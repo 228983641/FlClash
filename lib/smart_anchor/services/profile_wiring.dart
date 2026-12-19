@@ -7,6 +7,7 @@ import '../models/service_toggle_config.dart';
 import 'candidate_decision.dart';
 import 'config_injector.dart';
 import 'scoring_engine.dart';
+import 'route_recovery_policy.dart';
 import 'service_access.dart';
 import 'subscription_merger.dart';
 
@@ -49,6 +50,7 @@ class SmartAnchorInput {
     this.aggregationMode = AggregationGroupMode.primaryOnly,
     this.sharedLockGroupIds = const [],
     this.autoFailoverEnabled = true,
+    this.routeTypePreferencesByProfile = const {},
     this.paths = const {},
     this.switchEvents = const {},
   });
@@ -62,6 +64,10 @@ class SmartAnchorInput {
   final AggregationGroupMode aggregationMode;
   final List<String> sharedLockGroupIds;
   final bool autoFailoverEnabled;
+  final Map<int, RouteTypePreference> routeTypePreferencesByProfile;
+
+  RouteTypePreference routeTypePreferenceFor(int? profileId) =>
+      routeTypePreferencesByProfile[profileId] ?? RouteTypePreference.all;
   final Map<String, List<AnchorPathPoint>> paths;
   final Map<String, List<SwitchEvent>> switchEvents;
 
@@ -80,6 +86,7 @@ class SmartAnchorInput {
     AggregationGroupMode? aggregationMode,
     List<String>? sharedLockGroupIds,
     bool? autoFailoverEnabled,
+    Map<int, RouteTypePreference>? routeTypePreferencesByProfile,
     Map<String, List<AnchorPathPoint>>? paths,
     Map<String, List<SwitchEvent>>? switchEvents,
   }) {
@@ -93,6 +100,8 @@ class SmartAnchorInput {
       aggregationMode: aggregationMode ?? this.aggregationMode,
       sharedLockGroupIds: sharedLockGroupIds ?? this.sharedLockGroupIds,
       autoFailoverEnabled: autoFailoverEnabled ?? this.autoFailoverEnabled,
+      routeTypePreferencesByProfile:
+          routeTypePreferencesByProfile ?? this.routeTypePreferencesByProfile,
       paths: paths ?? this.paths,
       switchEvents: switchEvents ?? this.switchEvents,
     );

@@ -87,14 +87,6 @@ class ProxiesAction extends _$ProxiesAction {
     ref.onDispose(() => _delayWindow?.cancelled.complete());
     ref.onDispose(closeGroupsFeed);
     ref.onDispose(() => _smartAnchorMonitorTimer?.cancel());
-    ref.listen(
-      smartAnchorProvider.select((state) => state.switchEvents),
-      (_, history) => _failoverGuard.restoreSwitches(
-        history,
-        DateTime.now().millisecondsSinceEpoch,
-      ),
-      fireImmediately: true,
-    );
     ref.listen(isStartProvider, (_, started) {
       if (started) {
         _smartAnchorMonitorTimer ??= Timer.periodic(
@@ -670,8 +662,6 @@ class ProxiesAction extends _$ProxiesAction {
     }
   }
 
-  final FailoverGuard _failoverGuard = FailoverGuard();
-  final Set<String> _failoverFrozenLogged = {};
   bool _smartAnchorAutoDelayTesting = false;
 
   @visibleForTesting
@@ -854,133 +844,46 @@ class ProxiesAction extends _$ProxiesAction {
               ),
             );
         _lastObservedCurrent[service.serviceId] = currentName;
+        _pendingAutoSwitch.remove(service.serviceId);
+        _pendingAutoReason.remove(service.serviceId);
       }
     }
   }
 
+  final Set<String> _recoveryEvidenceHoldLogged = {};
+
   int smartAnchorFailoverCheck() {
     final smart = ref.read(smartAnchorProvider);
     final groups = ref.read(groupsProvider);
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    _observePathPoints(smart, groups, nowMs);
+    final now = DateTime.now();
+    _observePathPoints(smart, groups, now.millisecondsSinceEpoch);
     if (!smart.autoFailoverEnabled) {
+      _recoveryEvidenceHoldLogged.clear();
       return 0;
     }
-    var switches = 0;
-    final groupNames = {for (final group in groups) group.name};
-    final delays = flattenDelays(ref.read(delayDataSourceProvider));
-    for (final service in smart.services.where(
-      (service) => service.isEnabled,
-    )) {
-      final groupName = smartGroupName(service);
-      final group = groups.getGroup(groupName);
-      final currentName = group?.now;
-      if (group == null || currentName == null) {
+    final observed = <String>{};
+    for (final service in smart.services.where((s) => s.isEnabled)) {
+      final id = service.serviceId;
+      final current = groups.getGroup(smartGroupName(service))?.now;
+      if (current == null) continue;
+      if (!ref
+          .read(smartAnchorProvider.notifier)
+          .routeRecoveryWaitingForNetwork(id, current))
         continue;
-      }
-      _pendingAutoSwitch.remove(service.serviceId);
-      _pendingAutoReason.remove(service.serviceId);
-      final names = _memberNamesOf(group, groupNames);
-      final decision = candidateDecisionForService(
-        smart,
-        service,
-        names,
-        currentName: currentName,
-        delays: delays,
-      );
-      final currentAccess = decision.accessByProxy[currentName];
-      final currentReason = currentAccess?.borrowedFrom == null
-          ? currentAccess?.reason
-          : null;
-      final target = _failoverGuard.noteResult(
-        serviceId: service.serviceId,
-        currentName: currentName,
-        reason: currentReason,
-        preferred: decision.decision.qualified,
-        fallback: decision.decision.fallback,
-        accessByProxy: {
-          for (final entry in decision.accessByProxy.entries)
-            if (smart.metadataByProxy[entry.key]?.egressIp ==
-                entry.value.egressIp)
-              entry.key: entry.value,
-        },
-        nowMs: nowMs,
-        probeAtMs: currentAccess?.checkedAt,
-      );
-      if (currentAccess != null &&
-          (currentAccess.blocksRanking ||
-              currentAccess.reason == ServiceAccessReason.networkFailed)) {
+      observed.add(id);
+      // No verified independent local-network reachability signal is wired
+      // into the app yet. Wi-Fi/VPN state is not proof. Keep the existing
+      // selected route, rather than dispatching legacy blind failover.
+      if (_recoveryEvidenceHoldLogged.add(id)) {
         commonPrint.log(
-          saFailoverCountLine(
-            serviceId: service.serviceId,
-            node: currentName,
-            reason: currentAccess.reason,
-            count: currentAccess.borrowedFrom == null
-                ? _failoverGuard.lastCountedFailures
-                : 0,
-            borrowed: currentAccess.borrowedFrom != null,
-          ),
+          '[SA] recovery-hold service=$id reason=unverified-local-network',
         );
-      }
-      final frozen = _failoverGuard.isFrozen(service.serviceId, nowMs);
-      if (frozen && _failoverFrozenLogged.add(service.serviceId)) {
-        commonPrint.log(
-          saFailoverFreezeLine(
-            serviceId: service.serviceId,
-            untilMs:
-                _failoverGuard.frozenUntilMs(service.serviceId, nowMs) ?? nowMs,
-          ),
-        );
-      } else if (!frozen && _failoverFrozenLogged.remove(service.serviceId)) {
-        commonPrint.log(saFailoverFreezeEndLine(serviceId: service.serviceId));
-      }
-      if (target != null) {
-        final next = target.name;
-        final switchReason = target.isFallback
-            ? 'auto-failover-verified-fallback'
-            : currentReason?.name ?? 'unknown';
-        if (!names.contains(next)) {
-          commonPrint.log(
-            saSwitchSkipLine(
-              serviceId: service.serviceId,
-              groupName: groupName,
-              target: next,
-              why: 'not-member',
-            ),
-          );
-          continue;
-        }
-        if (_switchRejected(groupName, next, _memberSignature(names))) {
-          commonPrint.log(
-            saSwitchSkipLine(
-              serviceId: service.serviceId,
-              groupName: groupName,
-              target: next,
-              why: 'rejected',
-            ),
-          );
-          continue;
-        }
-        commonPrint.log(
-          saFailoverSwitchLine(
-            serviceId: service.serviceId,
-            from: currentName,
-            to: next,
-            reason: switchReason,
-            isFallback: target.isFallback,
-          ),
-        );
-        _scheduleSmartSwitch(
-          service: service,
-          from: currentName,
-          to: next,
-          reason: switchReason,
-          trigger: 'auto-failover',
-        );
-        switches++;
       }
     }
-    return switches;
+    _recoveryEvidenceHoldLogged.removeWhere(
+      (service) => !observed.contains(service),
+    );
+    return 0;
   }
 
   int smartAnchorLockComplianceCheck() {
