@@ -803,11 +803,11 @@ void main() {
   testWidgets('node type is a direct, interactive toolbar action at 320px', (
     tester,
   ) async {
+    const size = Size(320, 640);
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(320, 640);
+    tester.view.physicalSize = size;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    tester.ensureSemantics();
     final filter = _FilterToolbarFixture();
     // Only advance toolbar/sheet/menu transitions. An unrelated app animation
     // (such as the startup progress indicator) is not a test precondition.
@@ -827,6 +827,8 @@ void main() {
           locale: const Locale('en'),
           overrides: [
             initProvider.overrideWithBuild((_, _) => true),
+            // The app's Sheet and Scaffolding read ViewScope, not tester.view.
+            viewSizeProvider.overrideWithBuild((_, _) => size),
             smartAnchorProvider.overrideWith(() => filter),
           ],
           child: const ProxiesView(),
@@ -850,10 +852,17 @@ void main() {
     }.entries) {
       await tester.tap(button);
       await advanceTransition();
-      for (final label in ['Show all', 'Residential only', 'Datacenter only']) {
-        expect(find.text(label).hitTestable(), findsOneWidget);
+      final all = find.text('Show all');
+      expect(all, findsOneWidget, reason: 'the filter sheet opened');
+      expect(SheetProvider.of(tester.element(all))?.type, SheetType.bottomSheet);
+      for (final label in ['Residential only', 'Datacenter only']) {
+        expect(find.text(label), findsOneWidget);
       }
-      await tester.tap(find.text(entry.key).hitTestable());
+      final choice = find.text(entry.key);
+      await tester.ensureVisible(choice);
+      await advanceTransition();
+      expect(choice.hitTestable(), findsOneWidget, reason: entry.key);
+      await tester.tap(choice);
       await advanceTransition();
       expect(filter.selected, entry.value);
       expect(button, findsOneWidget);
