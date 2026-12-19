@@ -49,8 +49,7 @@ String _countryName(AppLocalizations appLocalizations, String code) {
 class SmartAnchorSettingsView extends ConsumerWidget {
   const SmartAnchorSettingsView({super.key});
 
-  String _qualityLabel(WidgetRef ref, String service, String? node, bool zh) {
-    if (node == null) return '';
+  String _qualityLabel(WidgetRef ref, String service, String node, bool zh) {
     final result = ref
         .read(smartAnchorProvider.notifier)
         .linkQuality(service, node);
@@ -80,6 +79,16 @@ class SmartAnchorSettingsView extends ConsumerWidget {
     final services = effectiveSmartServices(input);
     final zh = appLocalizations.localeName.startsWith('zh');
     final groups = ref.watch(groupsProvider);
+    final isStarted = ref.watch(isStartProvider);
+    final routeNodes = <String, String>{
+      for (final service in services.where((s) => s.isEnabled))
+        if (groups.getGroup(smartGroupName(service))?.now case final String node
+            when node.isNotEmpty &&
+                node != 'DIRECT' &&
+                node != 'REJECT' &&
+                node != 'REJECT-DROP')
+          service.serviceId: node,
+    };
     final groupNames = {for (final group in groups) group.name};
     final proxyNames = <String>[];
     for (final group in groups) {
@@ -113,6 +122,19 @@ class SmartAnchorSettingsView extends ConsumerWidget {
                   },
                 ),
               ),
+              if (!isStarted || routeNodes.isEmpty)
+                DecorationListItem(
+                  title: Text(zh ? '下载速率采样未就绪' : 'Download sampling unavailable'),
+                  subtitle: Text(
+                    !isStarted
+                        ? (zh
+                              ? '先启动代理，再选择服务节点。'
+                              : 'Start the proxy, then select a service node.')
+                        : (zh
+                              ? '为已启用的服务选择代理节点后，可采样现有下载。'
+                              : 'Select a proxy node for an enabled service to sample its downloads.'),
+                  ),
+                ),
               for (final service in services)
                 DecorationListItem(
                   title: Text(service.displayName),
@@ -125,12 +147,9 @@ class SmartAnchorSettingsView extends ConsumerWidget {
                                         .anchors[service.serviceId]!
                                         .countryCode
                                   : input.anchors[service.serviceId]!.city,
-                            _qualityLabel(
-                              ref,
-                              service.serviceId,
-                              groups.getGroup(smartGroupName(service))?.now,
-                              zh,
-                            ),
+                            if (routeNodes[service.serviceId]
+                                case final String node)
+                              _qualityLabel(ref, service.serviceId, node, zh),
                             if (serviceHasNoUsableNodes(
                               input,
                               service,
@@ -184,12 +203,9 @@ class SmartAnchorSettingsView extends ConsumerWidget {
                     );
                   },
                 ),
-              for (final service in services.where((s) => s.isEnabled))
-                if (groups.getGroup(smartGroupName(service))?.now
-                    case final String node
-                    when node != 'DIRECT' &&
-                        node != 'REJECT' &&
-                        node != 'REJECT-DROP')
+              for (final service in services)
+                if (routeNodes[service.serviceId] case final String node
+                    when isStarted)
                   DecorationListItem(
                     title: Text(
                       zh
