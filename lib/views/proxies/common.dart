@@ -1,11 +1,28 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/smart_anchor/models/service_toggle_config.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/typography.dart';
 
 const proxyGridSpacing = 8.0;
+
+final _presetServiceByGroup = {
+  for (final service in defaultServiceToggles)
+    smartGroupName(service): service.serviceId,
+};
+
+/// Display-only aliases for the built-in service groups; actions, lookups,
+/// selection persistence and filters must still use the actual group name.
+String proxyGroupLabel(String groupName, {required bool zh}) =>
+    switch (_presetServiceByGroup[groupName]) {
+      'claude' => 'Clouder',
+      'google' => zh ? '谷歌' : 'Google',
+      'gemini' => 'Gemini',
+      'openai' => 'GPT',
+      _ => groupName,
+    };
 
 int getGroupColumns(ViewMode mode, double width, double gap) {
   const minWidth = 360.0;

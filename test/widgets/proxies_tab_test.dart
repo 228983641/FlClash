@@ -12,6 +12,7 @@ import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/state.dart';
+import 'package:fl_clash/smart_anchor/models/service_toggle_config.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
@@ -105,6 +106,52 @@ void main() {
     expect(globalContainer.read(currentProfileProvider)?.currentGroupName, 'C');
     expect(isTabSelected(tester, 'C'), isTrue);
     expect(isTabSelected(tester, 'B'), isFalse);
+  });
+
+  testWidgets('named smart groups display short aliases but select raw IDs', (
+    tester,
+  ) async {
+    String groupOf(String id) => smartGroupName(
+      defaultServiceToggles.singleWhere((service) => service.serviceId == id),
+    );
+    final claude = groupOf('claude');
+    final google = groupOf('google');
+    final gemini = groupOf('gemini');
+    final openai = groupOf('openai');
+    globalContainer.read(_tabStateProvider.notifier).set(
+      _tabState([
+        _group(claude),
+        _group(google),
+        _group(gemini),
+        _group(openai),
+        _group('Custom'),
+      ], current: claude),
+    );
+    final key = GlobalKey<ProxiesTabViewState>();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: globalContainer,
+        child: TestApp(
+          locale: const Locale('zh', 'CN'),
+          child: ProxiesTabView(key: key),
+          homeBuilder: (child) => HostScaffold(body: child),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Clouder'), findsOneWidget);
+    expect(find.text('谷歌'), findsOneWidget);
+    expect(find.text('Gemini'), findsOneWidget);
+    expect(find.text('GPT'), findsOneWidget);
+    expect(find.text('Custom'), findsOneWidget);
+    expect(find.text(openai), findsNothing);
+    expect(key.currentState?.currentGroup?.name, claude);
+
+    await tester.tap(find.text('GPT'));
+    await tester.pumpAndSettle();
+    expect(key.currentState?.currentGroup?.name, openai);
+    expect(globalContainer.read(currentProfileProvider)?.currentGroupName, openai);
   });
 
   testWidgets('a swipe between pages moves the selected tab', (tester) async {

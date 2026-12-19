@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+import 'common.dart';
+
 const _stripInset = 16.0;
 const _tabSpacing = 8.0;
 const _tabPadding = 16.0;
@@ -123,7 +125,7 @@ class _GroupTabsState extends State<GroupTabs> {
     return false;
   }
 
-  Widget _buildMoreButton() {
+  Widget _buildMoreButton(List<String> labels) {
     return TonalButtonTheme(
       size: TonalButtonSize.section,
       child: ElasticPress(
@@ -136,9 +138,9 @@ class _GroupTabsState extends State<GroupTabs> {
           popupBuilder: (_) => PopupMenu(
             maxVisibleItems: 7,
             items: [
-              for (final (index, group) in widget.groups.indexed)
+              for (final (index, label) in labels.indexed)
                 PopupMenuItem(
-                  label: group.name,
+                  label: label,
                   checked: index == widget.controller.index,
                   onPressed: () => _select(index),
                 ),
@@ -149,9 +151,12 @@ class _GroupTabsState extends State<GroupTabs> {
     );
   }
 
-  Widget _buildTabs(_TabExtents extents, bool hasMore) {
-    final groups = widget.groups;
-    final last = groups.length - 1;
+  Widget _buildTabs(
+    List<String> labels,
+    _TabExtents extents,
+    bool hasMore,
+  ) {
+    final last = labels.length - 1;
     return ListView.custom(
       controller: _scrollController,
       scrollDirection: Axis.horizontal,
@@ -168,13 +173,13 @@ class _GroupTabsState extends State<GroupTabs> {
             end: index < last ? _tabSpacing : 0,
           ),
           child: _GroupTab(
-            name: groups[index].name,
+            name: labels[index],
             index: index,
             selected: _selected,
             onPressed: () => _select(index),
           ),
         ),
-        childCount: groups.length,
+        childCount: labels.length,
         extent: extents.total,
       ),
     );
@@ -182,7 +187,11 @@ class _GroupTabsState extends State<GroupTabs> {
 
   @override
   Widget build(BuildContext context) {
-    final extents = _extents = _TabExtents.of(context, widget.groups, _extents);
+    final zh = context.appLocalizations.localeName.startsWith('zh');
+    final labels = [
+      for (final group in widget.groups) proxyGroupLabel(group.name, zh: zh),
+    ];
+    final extents = _extents = _TabExtents.of(context, labels, _extents);
     return SizedBox(
       height: TonalButtonSize.section.button,
       child: ValueListenableBuilder(
@@ -205,7 +214,7 @@ class _GroupTabsState extends State<GroupTabs> {
                         extent: _fadeExtent,
                         textDirection: Directionality.of(context),
                       ),
-                      child: _buildTabs(extents, hasMore),
+                      child: _buildTabs(labels, extents, hasMore),
                     ),
                   ),
                 ),
@@ -218,7 +227,7 @@ class _GroupTabsState extends State<GroupTabs> {
             ],
           );
         },
-        child: _buildMoreButton(),
+        child: _buildMoreButton(labels),
       ),
     );
   }
@@ -290,13 +299,12 @@ class _TabExtents {
 
   static _TabExtents of(
     BuildContext context,
-    List<Group> groups,
+    List<String> names,
     _TabExtents? previous,
   ) {
     final style = AppTextStyle.subheadline.of(context, emphasized: true);
     final minWidth = Card.minimumSize.width;
     const padding = 2 * _tabPadding;
-    final names = [for (final group in groups) group.name];
     final key = (
       _NamesKey(names),
       style,

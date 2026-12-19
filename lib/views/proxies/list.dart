@@ -699,7 +699,10 @@ class _GroupSummary extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         EmojiText(
-          groupName,
+          proxyGroupLabel(
+            groupName,
+            zh: context.appLocalizations.localeName.startsWith('zh'),
+          ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTextStyle.callout.of(context, emphasized: true),
