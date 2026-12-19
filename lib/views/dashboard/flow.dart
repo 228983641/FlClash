@@ -585,7 +585,8 @@ class _DashboardFlowState extends ConsumerState<DashboardFlow>
     final shown = _shown;
     final addable = [
       for (final card in DashboardWidget.values)
-        if (card.platforms.contains(widget.platform) &&
+        if (card != DashboardWidget.smartAnchorPath &&
+            card.platforms.contains(widget.platform) &&
             (!shown.contains(card) || _collapsing.contains(card)))
           card,
     ];

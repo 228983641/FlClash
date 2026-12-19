@@ -106,8 +106,8 @@ extension DashboardWidgetGrid on DashboardWidget {
       DashboardWidget.intranetIp => const IntranetIpCard(),
       DashboardWidget.memoryInfo => const MemoryInfo(),
       DashboardWidget.usageToday => const UsageTodayCard(),
-      DashboardWidget.smartAnchor => const SmartAnchorCard(),
-      DashboardWidget.smartAnchorPath => const SmartAnchorPathCard(),
+      DashboardWidget.smartAnchor ||
+      DashboardWidget.smartAnchorPath => const SmartAnchorCard(),
       DashboardWidget.subscriptionAggregation => const AggregationCard(),
     };
   }

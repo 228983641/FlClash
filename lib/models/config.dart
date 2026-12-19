@@ -149,7 +149,6 @@ const List<DashboardWidget> defaultDashboardWidgets = [
   DashboardWidget.proxyGroups,
   DashboardWidget.connectionStats,
   DashboardWidget.smartAnchor,
-  DashboardWidget.smartAnchorPath,
   DashboardWidget.subscriptionAggregation,
 ];
 
@@ -162,7 +161,6 @@ const List<DashboardWidget> androidDefaultDashboardWidgets = [
   DashboardWidget.profiles,
   DashboardWidget.proxyGroups,
   DashboardWidget.smartAnchor,
-  DashboardWidget.smartAnchorPath,
   DashboardWidget.subscriptionAggregation,
 ];
 
@@ -184,6 +182,7 @@ const _legacyDefaultDashboardWidgets = {
 /// The run time has no replacement: it moved onto the current outbound card,
 /// as did the outbound IP, whose card became the intranet one.
 const _legacyDashboardWidgets = {
+  'smartAnchorPath': DashboardWidget.smartAnchor,
   'networkDetection': DashboardWidget.intranetIp,
   'outboundModeV2': DashboardWidget.outboundMode,
   'systemProxyButton': DashboardWidget.networkTakeover,

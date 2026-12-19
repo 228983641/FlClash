@@ -90,9 +90,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev
           flutter analyze --no-fatal-infos lib/smart_anchor/services/link_quality.dart lib/smart_anchor/services/sticky_monitor.dart lib/smart_anchor/services/probing.dart lib/providers/smart_anchor.dart lib/providers/actions/proxies.dart lib/views/smart_anchor.dart test/smart_anchor/link_quality_test.dart test/smart_anchor/failover_guard_test.dart
-          flutter test test/models/config_test.dart --plain-name 'fresh config and every dashboard widget survive JSON round-trip'
+          flutter test test/models/config_test.dart --name 'fresh config and every dashboard widget survive JSON round-trip|every dashboard widget serializes|one anchor card replaces both old slots'
           flutter test test/smart_anchor/link_quality_test.dart test/smart_anchor/failover_guard_test.dart test/smart_anchor/profile_decision_integration_test.dart test/smart_anchor/probing_test.dart test/providers/smart_anchor_probe_test.dart test/views/smart_anchor_status_test.dart
-          flutter test test/providers/route_state_test.dart test/providers/routed_probe_test.dart test/views/dashboard/current_outbound_test.dart test/widgets/proxies_tab_test.dart test/views/dashboard/service_status_test.dart
+          flutter test test/providers/route_state_test.dart test/providers/routed_probe_test.dart test/views/dashboard/current_outbound_test.dart test/widgets/proxies_tab_test.dart test/views/dashboard/service_status_test.dart test/views/dashboard/smart_anchor_hub_test.dart
 
       - name: Package
         env:

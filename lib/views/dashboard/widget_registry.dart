@@ -18,8 +18,8 @@ extension DashboardWidgetView on DashboardWidget {
     DashboardWidget.intranetIp => const IntranetIpCard(),
     DashboardWidget.memoryInfo => const MemoryInfo(),
     DashboardWidget.usageToday => const UsageTodayCard(),
-    DashboardWidget.smartAnchor => const SmartAnchorCard(),
-    DashboardWidget.smartAnchorPath => const SmartAnchorPathCard(),
+    DashboardWidget.smartAnchor ||
+    DashboardWidget.smartAnchorPath => const SmartAnchorCard(),
     DashboardWidget.subscriptionAggregation => const AggregationCard(),
   };
 
@@ -56,8 +56,8 @@ extension DashboardWidgetView on DashboardWidget {
       DashboardWidget.intranetIp => appLocalizations.intranetIP,
       DashboardWidget.memoryInfo => appLocalizations.memoryInfo,
       DashboardWidget.usageToday => appLocalizations.trafficUsage,
-      DashboardWidget.smartAnchor => appLocalizations.smartAnchor,
-      DashboardWidget.smartAnchorPath => appLocalizations.smartAnchorPath,
+      DashboardWidget.smartAnchor ||
+      DashboardWidget.smartAnchorPath => smartAnchorHubTitle(context),
       DashboardWidget.subscriptionAggregation =>
         appLocalizations.subscriptionAggregation,
     };

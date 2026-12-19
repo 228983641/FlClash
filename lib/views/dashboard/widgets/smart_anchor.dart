@@ -25,10 +25,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'card.dart';
 
-Future<void> _showSmartAnchorSettings(BuildContext context) {
+bool _zh(BuildContext context) =>
+    context.appLocalizations.localeName.startsWith('zh');
+
+String smartAnchorHubTitle(BuildContext context) =>
+    _zh(context) ? '智能锚点 · 节点路径' : 'Smart anchor · Node path';
+
+Future<void> _showSmartAnchorDetail(
+  BuildContext context, {
+  String? serviceId,
+}) {
   return showSheet(
     context: context,
-    builder: (_) => const SmartAnchorSettingsView(),
+    builder: (_) => SmartAnchorDetailView(initialServiceId: serviceId),
   );
 }
 
@@ -41,10 +50,15 @@ class SmartAnchorCard extends ConsumerWidget {
     final input = ref.watch(smartAnchorProvider);
     final services = effectiveSmartServices(input);
     final enabled = services.where((service) => service.isEnabled).toList();
-    final anchors = input.anchors;
-    final firstAnchor = enabled.isEmpty
-        ? null
-        : anchors[enabled.first.serviceId];
+    final chosen = enabled
+            .where((service) => input.paths[service.serviceId]?.isNotEmpty == true)
+            .firstOrNull ??
+        enabled.firstOrNull;
+    final lastPath = input.paths[chosen?.serviceId]?.lastOrNull;
+    final latestPathText = lastPath == null
+        ? (_zh(context) ? '暂无历史路径' : 'No path history')
+        : '${_zh(context) ? '上次记录' : 'Last recorded'}: '
+          '${lastPath.placeLabel} · ${_hhmm(lastPath.recordedAt)}';
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     SwitchEvent? lastEvent;
     var frozen = false;
@@ -62,15 +76,15 @@ class SmartAnchorCard extends ConsumerWidget {
       }
     }
     return DashboardCard(
-      semanticLabel: appLocalizations.smartAnchor,
-      onTap: () => _showSmartAnchorSettings(context),
+      semanticLabel: smartAnchorHubTitle(context),
+      onTap: () => _showSmartAnchorDetail(context, serviceId: chosen?.serviceId),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           DashboardCardHeader(
             glyph: AppGlyphs.verified,
-            title: appLocalizations.smartAnchor,
+            title: smartAnchorHubTitle(context),
             chevron: true,
           ),
           const SizedBox(height: 12),
@@ -80,15 +94,13 @@ class SmartAnchorCard extends ConsumerWidget {
                 : '${enabled.length} ${appLocalizations.smartAnchorServices}',
             style: AppTextStyle.subheadline.of(context),
           ),
-          if (firstAnchor != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              '${firstAnchor.city.isEmpty ? firstAnchor.countryCode : firstAnchor.city} · ${firstAnchor.asn}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyle.footnote.of(context),
-            ),
-          ],
+          const SizedBox(height: 6),
+          Text(
+            latestPathText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyle.footnote.of(context),
+          ),
           if (lastEvent != null) ...[
             const SizedBox(height: 6),
             Text(
@@ -428,12 +440,14 @@ class _PathPainter extends CustomPainter {
   bool shouldRepaint(_PathPainter oldDelegate) => true;
 }
 
-class SmartAnchorPathCard extends ConsumerStatefulWidget {
-  const SmartAnchorPathCard({super.key});
+class SmartAnchorDetailView extends ConsumerStatefulWidget {
+  const SmartAnchorDetailView({super.key, this.initialServiceId});
+
+  final String? initialServiceId;
 
   @override
-  ConsumerState<SmartAnchorPathCard> createState() =>
-      _SmartAnchorPathCardState();
+  ConsumerState<SmartAnchorDetailView> createState() =>
+      _SmartAnchorDetailViewState();
 }
 
 String _formatKm(double km) {
@@ -443,7 +457,7 @@ String _formatKm(double km) {
   return '${km.toStringAsFixed(1)} km';
 }
 
-class _SmartAnchorPathCardState extends ConsumerState<SmartAnchorPathCard> {
+class _SmartAnchorDetailViewState extends ConsumerState<SmartAnchorDetailView> {
   String? _selectedId;
   final _diagramKey = GlobalKey();
 
@@ -508,6 +522,9 @@ class _SmartAnchorPathCardState extends ConsumerState<SmartAnchorPathCard> {
     ];
     final selected =
         entries.where((entry) => entry.id == _selectedId).firstOrNull ??
+        entries
+            .where((entry) => entry.members.contains(widget.initialServiceId))
+            .firstOrNull ??
         entries
             .where(
               (entry) => entry.members.any(
@@ -596,19 +613,18 @@ class _SmartAnchorPathCardState extends ConsumerState<SmartAnchorPathCard> {
         }
       }
     }
-    return DashboardCard(
-      semanticLabel: appLocalizations.smartAnchorPath,
-      onTap: () => _showSmartAnchorSettings(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
+    final zh = _zh(context);
+    final proxyRunning = ref.watch(isStartProvider);
+    return Scaffold(
+      title: smartAnchorHubTitle(context),
+      body: ListView(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          16,
+          context.contentTopPadding,
+          16,
+          context.bottomInset + 16,
+        ),
         children: [
-          DashboardCardHeader(
-            glyph: AppGlyphs.pin,
-            title: appLocalizations.smartAnchorPath,
-            chevron: true,
-          ),
-          const SizedBox(height: 12),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -629,7 +645,72 @@ class _SmartAnchorPathCardState extends ConsumerState<SmartAnchorPathCard> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          if (selected != null) ...[
+            const SizedBox(height: 18),
+            generateSection(
+              title: zh ? '链路质量 · 最近匹配的服务探测' : 'Link quality · Last matching service probe',
+              items: [
+                for (final memberId in selected.members)
+                  Builder(builder: (context) {
+                    final group = groups.getGroup(
+                      smartGroupNameForId(memberId, serviceById),
+                    );
+                    final node = group?.now;
+                    final service = serviceById[memberId];
+                    if (service?.isEnabled != true || !proxyRunning) {
+                      return DecorationListItem(
+                        title: Text(service?.displayName ?? memberId),
+                        subtitle: Text(zh ? '未启用或代理已暂停' : 'Service disabled or proxy stopped'),
+                      );
+                    }
+                    final meta = node == null ? null : input.metadataByProxy[node];
+                    final check = node == null ? null : input.accessByService[memberId]?[node];
+                    final age = check == null
+                        ? -1
+                        : DateTime.now().millisecondsSinceEpoch - check.checkedAt;
+                    final matched = check != null &&
+                            check.borrowedFrom == null &&
+                            check.serviceId == memberId &&
+                            check.proxyName == node &&
+                            check.egressIp.isNotEmpty &&
+                            check.egressIp == meta?.egressIp &&
+                            age >= 0 &&
+                            age <= const Duration(minutes: 2).inMilliseconds
+                        ? check
+                        : null;
+                    final verdict = matched == null
+                        ? (zh ? '待验证，未确认当前出口' : 'Awaiting a matching probe')
+                        : matched.isAccessible
+                        ? (zh ? '上次探测可达' : 'Last probe reachable')
+                        : (zh ? '上次探测未确认可达' : 'Last probe did not confirm reachability');
+                    final summary = matched != null && node != null
+                        ? ref.read(smartAnchorProvider.notifier).linkQuality(memberId, node)
+                        : null;
+                    final rate = summary?.successRate;
+                    final jitter = summary?.latencyVariationMs;
+                    return DecorationListItem(
+                      title: Text(service?.displayName ?? memberId),
+                      subtitle: Text([
+                        verdict,
+                        if (matched != null) _hhmm(matched.checkedAt),
+                        if (summary != null)
+                          rate == null
+                              ? (zh ? '样本不足（${summary.samples}/3）' : 'Insufficient samples (${summary.samples}/3)')
+                              : (zh ? '近 10 分钟成功率 ${(rate * 100).round()}%' : 'Last 10 min success ${(rate * 100).round()}%'),
+                        if (jitter != null)
+                          zh ? '延迟波动 ${jitter.toStringAsFixed(0)} ms' : 'Delay variation ${jitter.toStringAsFixed(0)} ms',
+                      ].join(' · ')),
+                    );
+                  }),
+              ],
+            ),
+          ],
+          const SizedBox(height: 18),
+          Text(
+            zh ? '历史路径与事件' : 'Path history and events',
+            style: AppTextStyle.subheadline.of(context, emphasized: true),
+          ),
+          const SizedBox(height: 8),
           if (!hasPoints)
             Text(
               appLocalizations.smartAnchorPathEmpty,
@@ -728,27 +809,17 @@ class _SmartAnchorPathCardState extends ConsumerState<SmartAnchorPathCard> {
                     }
                     break;
                   }
-                  final meta = input.metadataByProxy[point.proxyName];
-                  return GestureDetector(
-                    onTap: meta == null
-                        ? null
-                        : () => _setAnchor(
-                            point.serviceId,
-                            meta,
-                            point.proxyName,
-                          ),
-                    child: Text(
-                      '${_hhmm(point.recordedAt)} ${point.placeLabel} '
-                      '${point.proxyName} · $noteLabel$moveLabel',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle.footnote.of(context),
-                    ),
+                  return Text(
+                    '${_hhmm(point.recordedAt)} ${point.placeLabel} '
+                    '${point.proxyName} · $noteLabel$moveLabel',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle.footnote.of(context),
                   );
                 },
               ),
             Text(
-              appLocalizations.smartAnchorPathTapHint,
+              zh ? '以上为历史记录，不代表当前出口。' : 'Historical observations, not the current exit.',
               style: AppTextStyle.footnote.of(context),
             ),
           ],
@@ -836,6 +907,20 @@ class _SmartAnchorPathCardState extends ConsumerState<SmartAnchorPathCard> {
               ],
             ),
           ],
+          const SizedBox(height: 18),
+          generateSection(
+            title: zh ? '高级操作' : 'Advanced',
+            items: [
+              DecorationListItem(
+                title: Text(zh ? '智能锚点设置' : 'Smart anchor settings'),
+                subtitle: Text(zh ? '服务规则、备用与自动切换' : 'Services, standby, and automatic switching'),
+                onPressed: () => BaseNavigator.push(
+                  context,
+                  const SmartAnchorSettingsView(),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
