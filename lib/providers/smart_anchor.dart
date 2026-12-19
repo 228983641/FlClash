@@ -121,10 +121,12 @@ class SmartAnchor extends _$SmartAnchor {
     _resetRouteObservations();
     ref.listen(currentProfileIdProvider, (_, _) => _resetRouteObservations());
     ref.listen(isStartProvider, (_, _) => _resetRouteObservations());
-    ref.listen(
-      routeTrackerProvider.select((r) => (r.hostEpoch, r.coreEpoch)),
-      (_, _) => _resetRouteObservations(),
-    );
+    ref.listen(routeTrackerProvider, (previous, next) {
+      if (previous?.hostEpoch != next.hostEpoch ||
+          previous?.coreEpoch != next.coreEpoch) {
+        _resetRouteObservations();
+      }
+    });
     return const SmartAnchorInput(
       services: [...defaultServiceToggles],
       sharedLockGroupIds: ['google-group'],
@@ -231,8 +233,10 @@ class SmartAnchor extends _$SmartAnchor {
 
   void setRouteTypePreference(RouteTypePreference preference) {
     final profile = ref.read(currentProfileIdProvider);
-    if (profile == null || state.routeTypePreferenceFor(profile) == preference)
+    if (profile == null ||
+        state.routeTypePreferenceFor(profile) == preference) {
       return;
+    }
     final values = {...state.routeTypePreferencesByProfile};
     if (preference == RouteTypePreference.all) {
       values.remove(profile);
@@ -550,8 +554,9 @@ class SmartAnchor extends _$SmartAnchor {
         onNativeCheck: (result, check) {
           if (!ref.mounted ||
               profileChanged ||
-              observationEpoch != _routeObservationEpoch)
+              observationEpoch != _routeObservationEpoch) {
             return;
+          }
           final expected = state.metadataByProxy[result.proxyName]?.egressIp;
           if (expected == null || expected != result.egressIp) return;
           if (check.ip != null && check.ip != expected) return;
@@ -616,8 +621,9 @@ class SmartAnchor extends _$SmartAnchor {
       for (var i = 0; i < names.length; i += 4) {
         if (!ref.mounted ||
             profileChanged ||
-            observationEpoch != _routeObservationEpoch)
+            observationEpoch != _routeObservationEpoch) {
           return 0;
+        }
         final outcomes = await Future.wait(
           names
               .skip(i)
@@ -636,8 +642,9 @@ class SmartAnchor extends _$SmartAnchor {
         );
         if (!ref.mounted ||
             profileChanged ||
-            observationEpoch != _routeObservationEpoch)
+            observationEpoch != _routeObservationEpoch) {
           return 0;
+        }
         final access = <String, Map<String, ServiceAccessResult>>{};
         for (final outcome in outcomes) {
           for (final entry in outcome.value.entries) {
@@ -917,8 +924,9 @@ class SmartAnchor extends _$SmartAnchor {
       }
       if (!ref.mounted ||
           profileChanged ||
-          observationEpoch != _routeObservationEpoch)
+          observationEpoch != _routeObservationEpoch) {
         return 0;
+      }
       if (changed) {
         final nextInput = state.copyWith(
           metadataByProxy: metadata,

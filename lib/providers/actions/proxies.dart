@@ -868,8 +868,9 @@ class ProxiesAction extends _$ProxiesAction {
       if (current == null) continue;
       if (!ref
           .read(smartAnchorProvider.notifier)
-          .routeRecoveryWaitingForNetwork(id, current))
+          .routeRecoveryWaitingForNetwork(id, current)) {
         continue;
+      }
       observed.add(id);
       // No verified independent local-network reachability signal is wired
       // into the app yet. Wi-Fi/VPN state is not proof. Keep the existing
