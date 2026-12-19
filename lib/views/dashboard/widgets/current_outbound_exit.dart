@@ -57,6 +57,8 @@ class UnknownFlag extends ExitFlag {
 class OutboundExitRow extends StatelessWidget {
   const OutboundExitRow({
     super.key,
+    required this.probeLabel,
+    required this.probeDescription,
     required this.info,
     required this.flag,
     required this.failed,
@@ -70,6 +72,8 @@ class OutboundExitRow extends StatelessWidget {
     required this.large,
   });
 
+  final String probeLabel;
+  final String probeDescription;
   final IpInfo? info;
   final ExitFlag flag;
   final bool failed;
@@ -137,21 +141,14 @@ class OutboundExitRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: _ipChipGap),
-              if (failed)
-                SizedBox(
-                  height: _chipHeight(large),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      appLocalizations.tapIconToRetry,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DashboardText.label(context),
-                    ),
-                  ),
-                )
-              else
-                _IpChips(quality: quality, loading: loading, large: large),
+              _IpChips(
+                probeLabel: probeLabel,
+                probeDescription: probeDescription,
+                quality: quality,
+                loading: loading,
+                large: large,
+                failureText: failed ? appLocalizations.tapIconToRetry : null,
+              ),
             ],
           ),
         ),
@@ -179,11 +176,17 @@ double _chipHeight(bool large) => large ? 28 : 24;
 
 class _IpChips extends StatelessWidget {
   const _IpChips({
+    required this.probeLabel,
+    required this.probeDescription,
     required this.quality,
     required this.loading,
     required this.large,
+    this.failureText,
   });
 
+  final String probeLabel;
+  final String probeDescription;
+  final String? failureText;
   final IpQuality? quality;
   final bool loading;
   final bool large;
@@ -198,30 +201,39 @@ class _IpChips extends StatelessWidget {
         alignment: AlignmentDirectional.centerStart,
         child: Row(
           spacing: 6,
-          children: switch (quality) {
-            final quality? => [
-              Semantics(
-                label: quality.type.label(context),
-                excludeSemantics: true,
-                child: DashboardChip(
-                  label: quality.type.shortLabel(context),
-                  large: large,
-                ),
-              ),
-              if (quality.level case final level?)
-                _QualityChip(level: level, large: large),
-            ],
-            null when loading => [
-              for (var i = 0; i < 2; i++)
-                SkeletonPill(width: 48, height: height),
-            ],
-            null => [
-              DashboardChip(
-                label: context.appLocalizations.ipTypeUnknown,
-                large: large,
-              ),
-            ],
-          },
+          children: [
+            Tooltip(
+              message: probeDescription,
+              child: Text(probeLabel, style: DashboardText.label(context)),
+            ),
+            if (failureText case final String failure)
+              Text(failure, style: DashboardText.label(context))
+            else
+              ...switch (quality) {
+                final quality? => [
+                  Semantics(
+                    label: quality.type.label(context),
+                    excludeSemantics: true,
+                    child: DashboardChip(
+                      label: quality.type.shortLabel(context),
+                      large: large,
+                    ),
+                  ),
+                  if (quality.level case final level?)
+                    _QualityChip(level: level, large: large),
+                ],
+                null when loading => [
+                  for (var i = 0; i < 2; i++)
+                    SkeletonPill(width: 48, height: height),
+                ],
+                null => [
+                  DashboardChip(
+                    label: context.appLocalizations.ipTypeUnknown,
+                    large: large,
+                  ),
+                ],
+              },
+          ],
         ),
       ),
     );

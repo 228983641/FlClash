@@ -18,7 +18,7 @@ const _builtinOutbounds = {'DIRECT', 'REJECT', 'REJECT-DROP', 'PASS'};
 
 bool isBuiltinOutbound(String name) => _builtinOutbounds.contains(name);
 
-/// The address the proxied traffic leaves by.
+/// The observed exit of one test request, not a selected node's metadata.
 class ExitStatusContent extends ConsumerStatefulWidget {
   const ExitStatusContent({
     super.key,
@@ -62,10 +62,30 @@ class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
     final entry = ref.watch(
       outboundIpProbeProvider.select((state) => state.entryOf(routedOutbound)),
     );
-    final ipInfo = entry.value;
+    final route = ref.watch(routeTrackerProvider);
     final phase = entry.phase;
-    final failed = phase == ProbePhase.failed && ipInfo == null;
+    final stamp = entry.stamp;
+    final confirmed = route.live && stamp != null && route.isFresh(stamp);
+    // A newer probe may preserve a prior value while it checks. Only a
+    // live, matching route stamp can associate that value with this card.
+    final ipInfo = confirmed ? entry.value : null;
+    final failed = confirmed && phase == ProbePhase.failed && ipInfo == null;
     final awaitingExit = ipInfo == null && !failed;
+    final zh = context.appLocalizations.localeName.startsWith('zh');
+    final probeLabel = switch ((
+      route.live && route.synced,
+      route.proxied,
+      awaitingExit,
+      phase == ProbePhase.probing,
+    )) {
+      (false, _, _, _) => zh ? '等待路由状态' : 'Waiting for route',
+      (true, true, true, _) => zh ? '规则出口待确认' : 'Checking rule-route exit',
+      (true, false, true, _) => zh ? '直连出口待确认' : 'Checking direct exit',
+      (true, true, false, true) => zh ? '规则出口复核中' : 'Rechecking rule route',
+      (true, false, false, true) => zh ? '直连出口复核中' : 'Rechecking direct exit',
+      (true, true, false, false) => zh ? '按规则探测' : 'Rule-route probe',
+      (true, false, false, false) => zh ? '直连探测' : 'Direct-route probe',
+    };
     final qualityState = ipInfo == null
         ? null
         : ref.watch(ipQualityProvider(ipInfo.ip));
@@ -74,6 +94,20 @@ class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
         qualityState != null && quality == null && qualityState.isLoading;
     final countryCode = ipInfo?.countryCode ?? '';
     return _ExitColumn(
+      // Also drop the flag's visual transition when the route changes;
+      // the prior country must not linger with a new pending route.
+      key: ValueKey((
+        route.coreEpoch,
+        route.routeVersion,
+        route.hostEpoch,
+        route.proxied,
+        route.live,
+        route.synced,
+      )),
+      probeLabel: probeLabel,
+      probeDescription: zh
+          ? '只代表本次测试请求，不代表节点资料或所有应用流量。'
+          : 'This exit belongs only to the test request, not node metadata or all app traffic.',
       header: widget.header,
       running: widget.running,
       suspended: widget.suspended,
@@ -111,7 +145,10 @@ class ExitStatusPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final zh = context.appLocalizations.localeName.startsWith('zh');
     return _ExitColumn(
+      probeLabel: zh ? '示例' : 'Example',
+      probeDescription: zh ? '界面效果示例，未进行探测。' : 'Design preview, not a measured exit.',
       header: header,
       running: running,
       suspended: suspended,
@@ -128,6 +165,9 @@ class ExitStatusPreview extends StatelessWidget {
 
 class _ExitColumn extends StatelessWidget {
   const _ExitColumn({
+    super.key,
+    required this.probeLabel,
+    required this.probeDescription,
     required this.header,
     required this.running,
     required this.suspended,
@@ -140,6 +180,8 @@ class _ExitColumn extends StatelessWidget {
     required this.onRefresh,
   });
 
+  final String probeLabel;
+  final String probeDescription;
   final Widget header;
   final bool running;
   final bool suspended;
@@ -163,6 +205,8 @@ class _ExitColumn extends StatelessWidget {
           header,
           SizedBox(height: metrics.heroTop),
           OutboundExitRow(
+            probeLabel: probeLabel,
+            probeDescription: probeDescription,
             info: info,
             flag: flag,
             failed: failed,

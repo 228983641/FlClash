@@ -38,6 +38,26 @@ import 'package:prism_ui/prism_ui.dart';
 import '../../helpers/host_scaffold.dart';
 
 const _ip = '203.0.113.9';
+const _routeStamp = RouteStamp(
+  coreEpoch: 1,
+  routeVersion: 1,
+  hostEpoch: 1,
+  proxied: false,
+);
+const _checkedRoute = RouteState(
+  coreEpoch: 1,
+  routeVersion: 1,
+  hostEpoch: 1,
+  synced: true,
+  live: true,
+);
+
+class _MutableRoute extends RouteTracker {
+  @override
+  RouteState build() => _checkedRoute;
+
+  void replace(RouteState next) => state = next;
+}
 
 const _profile = Profile(id: 1, autoUpdateDuration: Duration.zero);
 
@@ -83,6 +103,7 @@ class _Ips extends OutboundIpProbe {
     this._entry = const ProbeEntry(
       phase: ProbePhase.fresh,
       value: IpInfo(ip: _ip, countryCode: 'GB'),
+      stamp: _routeStamp,
     ),
   ]);
 
@@ -106,13 +127,19 @@ class _Ips extends OutboundIpProbe {
     routedOutbound: ProbeEntry(
       phase: ProbePhase.probing,
       value: IpInfo(ip: _ip, countryCode: 'GB'),
+      stamp: _routeStamp,
     ),
   });
 
-  void moveTo(String countryCode) => state = RoutedProbeState({
+  void moveTo(
+    String countryCode, {
+    String ip = _ip,
+    RouteStamp stamp = _routeStamp,
+  }) => state = RoutedProbeState({
     routedOutbound: ProbeEntry(
       phase: ProbePhase.fresh,
-      value: IpInfo(ip: _ip, countryCode: countryCode),
+      value: IpInfo(ip: ip, countryCode: countryCode),
+      stamp: stamp,
     ),
   });
 }
@@ -184,11 +211,13 @@ Widget _app(
       profilesProvider.overrideWithValue(const [_profile]),
       suspendProvider.overrideWithValue(false),
       rootAccessProvider.overrideWith((_) async => root),
+      routeTrackerProvider.overrideWithBuild((_, _) => _checkedRoute),
       outboundIpProbeProvider.overrideWithBuild(
         (_, _) => RoutedProbeState({
           routedOutbound: ProbeEntry(
             phase: ProbePhase.fresh,
             value: IpInfo(ip: _ip, countryCode: countryCode),
+            stamp: _routeStamp,
           ),
         }),
       ),
@@ -569,6 +598,7 @@ void main() {
           overrides: [
             profilesProvider.overrideWithValue(const [_profile]),
             suspendProvider.overrideWithValue(false),
+            routeTrackerProvider.overrideWithBuild((_, _) => _checkedRoute),
             outboundIpProbeProvider.overrideWith(_Ips.new),
             ipQualityProvider.overrideWith((_, _) => quality.future),
           ],
@@ -675,6 +705,7 @@ void main() {
       overrides: [
         profilesProvider.overrideWithValue(const [_profile]),
         suspendProvider.overrideWithValue(false),
+        routeTrackerProvider.overrideWithBuild((_, _) => _checkedRoute),
         outboundIpProbeProvider.overrideWith(ips),
         ipQualityProvider.overrideWith((_, _) async => _residential),
       ],
@@ -1077,6 +1108,71 @@ void main() {
       await tester.pump();
     }
 
+    testWidgets('shows only stamped exits and identifies the measured scope', (
+      tester,
+    ) async {
+      final lookups = <String>[];
+      await tester.pumpWidget(
+        TestApp(
+          locale: const Locale('en'),
+          overrides: [
+            profilesProvider.overrideWithValue(const [_profile]),
+            routeTrackerProvider.overrideWith(_MutableRoute.new),
+            outboundIpProbeProvider.overrideWith(_Ips.new),
+            ipQualityProvider.overrideWith((_, ip) async {
+              lookups.add(ip);
+              return _residential;
+            }),
+            suspendProvider.overrideWithValue(false),
+          ],
+          child: _card(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final route = containerOf(tester).read(routeTrackerProvider.notifier)
+          as _MutableRoute;
+      final ips = ipsOf(tester);
+      const secondIp = '198.51.100.7';
+
+      expect(find.text(_ip), findsOneWidget);
+      expect(find.text('Direct-route probe'), findsOneWidget);
+      expect(lookups, [_ip]);
+
+      final secondRoute = _checkedRoute.copyWith(routeVersion: 2, proxied: true);
+      route.replace(secondRoute);
+      await tester.pumpAndSettle();
+      expect(find.text(_ip), findsNothing);
+      expect(_flag('GB'), findsNothing);
+      expect(find.text('Checking rule-route exit'), findsOneWidget);
+
+      // A late report from the independent direct route is not this exit.
+      ips.moveTo('DE', ip: '192.0.2.22');
+      await tester.pumpAndSettle();
+      expect(find.text('192.0.2.22'), findsNothing);
+      expect(lookups, [_ip]);
+
+      ips.moveTo(
+        'DE',
+        ip: secondIp,
+        stamp: const RouteStamp(
+          coreEpoch: 1,
+          routeVersion: 2,
+          hostEpoch: 1,
+          proxied: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(secondIp), findsOneWidget);
+      expect(find.text('Rule-route probe'), findsOneWidget);
+      expect(lookups, [_ip, secondIp]);
+
+      route.replace(secondRoute.copyWith(synced: false, live: false));
+      await tester.pumpAndSettle();
+      expect(find.text('Waiting for route'), findsOneWidget);
+      expect(find.text(secondIp), findsNothing);
+      expect(_flag('DE'), findsNothing);
+    });
+
     testWidgets('that fails once keeps checking for a second answer', (
       tester,
     ) async {
@@ -1170,6 +1266,7 @@ void main() {
       overrides: [
         initProvider.overrideWithBuild((_, _) => true),
         profilesProvider.overrideWithValue(profiles),
+        routeTrackerProvider.overrideWithBuild((_, _) => _checkedRoute),
         outboundIpProbeProvider.overrideWith(_Ips.new),
         ipQualityProvider.overrideWith((_, _) async => _residential),
         setupActionProvider.overrideWith(_RecordingSetupAction.new),

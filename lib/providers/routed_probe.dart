@@ -273,6 +273,7 @@ mixin RoutedProbe<K, V>
         entries[target] = ProbeEntry(
           phase: ProbePhase.probing,
           value: due.keepsValue ? entry?.value : null,
+          stamp: due.keepsValue ? entry?.stamp : null,
           kept: due == _Ask.move ? entry?.kept : null,
         );
       } else if (entry?.kept != null) {

@@ -267,10 +267,15 @@ class RouteTracker extends _$RouteTracker {
               'watchRoute failed: $error',
               logLevel: coreFailureLogLevel(error),
             );
+            _markUnverified();
             _retryLater();
           },
           onDone: () {
-            if (ref.mounted && generation == _generation && _retry == null) {
+            if (!ref.mounted || generation != _generation) {
+              return;
+            }
+            _markUnverified();
+            if (_retry == null) {
               _retryLater();
             }
           },
@@ -308,6 +313,10 @@ class RouteTracker extends _$RouteTracker {
     _generation++;
     unawaited(_feed?.cancel());
     _feed = null;
+    _markUnverified();
+  }
+
+  void _markUnverified() {
     if (state.synced || state.live) {
       state = state.copyWith(synced: false, live: false);
     }
