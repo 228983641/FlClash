@@ -9,6 +9,7 @@ import 'package:fl_clash/smart_anchor/models/service_toggle_config.dart';
 import 'package:fl_clash/views/smart_anchor_edit.dart';
 import 'package:fl_clash/smart_anchor/services/cloudflare_trace.dart';
 import 'package:fl_clash/smart_anchor/services/profile_wiring.dart';
+import 'package:fl_clash/smart_anchor/services/link_quality.dart';
 import 'package:fl_clash/smart_anchor/services/scoring_engine.dart';
 import 'package:fl_clash/smart_anchor/services/service_status.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -49,11 +50,36 @@ String _countryName(AppLocalizations appLocalizations, String code) {
 class SmartAnchorSettingsView extends ConsumerWidget {
   const SmartAnchorSettingsView({super.key});
 
+  String _qualityLabel(WidgetRef ref, String service, String? node, bool zh) {
+    if (node == null) return '';
+    final result = ref
+        .read(smartAnchorProvider.notifier)
+        .linkQuality(service, node);
+    final rate = result.successRate;
+    final variation = result.latencyVariationMs;
+    if (rate == null) {
+      return zh
+          ? '质量样本不足（${result.samples}/3）'
+          : 'Insufficient samples (${result.samples}/3)';
+    }
+    final percent = (rate * 100).round();
+    return [
+      zh
+          ? '近 10 分钟：成功率 $percent%（${result.samples} 次）'
+          : 'Last 10 min: $percent% success (${result.samples} samples)',
+      if (variation != null)
+        zh
+            ? '延迟波动 ${variation.toStringAsFixed(0)} ms'
+            : 'Delay variation ${variation.toStringAsFixed(0)} ms',
+    ].join(' · ');
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final input = ref.watch(smartAnchorProvider);
     final services = effectiveSmartServices(input);
+    final zh = appLocalizations.localeName.startsWith('zh');
     final groups = ref.watch(groupsProvider);
     final groupNames = {for (final group in groups) group.name};
     final proxyNames = <String>[];
@@ -100,13 +126,19 @@ class SmartAnchorSettingsView extends ConsumerWidget {
                                         .anchors[service.serviceId]!
                                         .countryCode
                                   : input.anchors[service.serviceId]!.city,
+                            _qualityLabel(
+                              ref,
+                              service.serviceId,
+                              groups.getGroup(smartGroupName(service))?.now,
+                              zh,
+                            ),
                             if (serviceHasNoUsableNodes(
                               input,
                               service,
                               proxyNames,
                             ))
                               appLocalizations.smartAnchorNoUsableNodes,
-                          ].join(' · ')
+                          ].where((part) => part.isNotEmpty).join(' · ')
                         : appLocalizations.turnOff,
                   ),
                   trailing: Row(
@@ -153,6 +185,38 @@ class SmartAnchorSettingsView extends ConsumerWidget {
                     );
                   },
                 ),
+              for (final service in services.where((s) => s.isEnabled))
+                if (groups.getGroup(smartGroupName(service))?.now
+                    case final String node
+                    when node != 'DIRECT' &&
+                        node != 'REJECT' &&
+                        node != 'REJECT-DROP')
+                  DecorationListItem(
+                    title: Text(
+                      zh
+                          ? '测当前下载速率：${service.displayName}'
+                          : 'Sample download rate: ${service.displayName}',
+                    ),
+                    subtitle: Text(
+                      zh ? '保持该服务下载，采样约 6 秒，不额外发起请求。' : 'Keep a download running in this service for about 6 seconds. No extra requests.',
+                    ),
+                    onPressed: () async {
+                      dialogs.showBanner(
+                        zh ? '正在采样现有下载…' : 'Sampling existing downloads…',
+                      );
+                      final rate = await ref
+                          .read(smartAnchorProvider.notifier)
+                          .sampleDownload(smartGroupName(service), node);
+                      if (!context.mounted) return;
+                      dialogs.showBanner(
+                        rate == null
+                            ? (zh
+                                  ? '没有可归属的持续下载，未测到速率。'
+                                  : 'No sustained download was measured for this node.')
+                            : '$node · ${rate.toStringAsFixed(2)} Mbps',
+                      );
+                    },
+                  ),
               DecorationListItem(
                 leading: const GlyphIcon(AppGlyphs.add),
                 title: Text(

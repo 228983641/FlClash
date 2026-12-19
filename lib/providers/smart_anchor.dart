@@ -8,11 +8,14 @@ import 'package:fl_clash/core/api/model_api.dart';
 import 'package:fl_clash/core/service_probe.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/providers.dart'
+    show groupsProvider, isStartProvider;
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/smart_anchor/models/anchor_path.dart';
 import 'package:fl_clash/smart_anchor/models/service_anchor.dart';
 import 'package:fl_clash/smart_anchor/models/switch_event.dart';
 import 'package:fl_clash/smart_anchor/services/api_pool.dart';
+import 'package:fl_clash/smart_anchor/services/link_quality.dart';
 import 'package:fl_clash/smart_anchor/models/service_group.dart';
 import 'package:fl_clash/smart_anchor/models/service_toggle_config.dart';
 import 'package:fl_clash/smart_anchor/services/persistence.dart';
@@ -40,6 +43,66 @@ class SmartAnchor extends _$SmartAnchor {
   final Map<String, int> _lastProbeAttempt = {};
   bool _probeRunning = false;
   bool _healthProbeRunning = false;
+  final _quality = LinkQualityWindow();
+
+  LinkSummary linkQuality(String service, String node) => _quality.summary((
+    profile: ref.read(currentProfileIdProvider),
+    service: service,
+    node: node,
+    ip: state.metadataByProxy[node]?.egressIp ?? '',
+  ), DateTime.now().millisecondsSinceEpoch);
+
+  bool _samplingDownload = false;
+
+  Future<double?> sampleDownload(String group, String node) async {
+    if (_samplingDownload || !ref.read(isStartProvider)) return null;
+    final book = ref.read(connectionBookProvider);
+    final profile = ref.read(currentProfileIdProvider);
+    final expectedIp = state.metadataByProxy[node]?.egressIp;
+    var invalid = false;
+    final selection = ref.listen(groupsProvider, (_, value) {
+      if (value.getGroup(group)?.now != node) invalid = true;
+    });
+    final configuration = ref.listen(currentProfileIdProvider, (_, _) {
+      invalid = true;
+    });
+    final running = ref.listen(isStartProvider, (_, value) {
+      if (!value) invalid = true;
+    });
+    bool valid() =>
+        ref.mounted &&
+        !invalid &&
+        ref.read(isStartProvider) &&
+        ref.read(currentProfileIdProvider) == profile &&
+        ref.read(groupsProvider).getGroup(group)?.now == node &&
+        state.metadataByProxy[node]?.egressIp == expectedIp;
+    List<TransferCounter> counters() => [
+      for (final flow in book.read().trackers)
+        if (flow.chains.contains(group) && flow.chains.contains(node))
+          (
+            id: flow.id,
+            startedAt: flow.start.microsecondsSinceEpoch,
+            received: flow.download,
+          ),
+    ];
+    _samplingDownload = true;
+    book.demand.acquire();
+    try {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      if (!valid()) return null;
+      final before = counters();
+      final watch = Stopwatch()..start();
+      await Future<void>.delayed(const Duration(seconds: 5));
+      if (!valid()) return null;
+      return observedDownloadMbps(before, counters(), watch.elapsed);
+    } finally {
+      selection.close();
+      configuration.close();
+      running.close();
+      book.demand.release();
+      _samplingDownload = false;
+    }
+  }
 
   @override
   SmartAnchorInput build() {
@@ -400,16 +463,42 @@ class SmartAnchor extends _$SmartAnchor {
           if (service.isEnabled) service.serviceId,
       ];
       if (serviceIds.isEmpty) return 0;
+      final profile = ref.read(currentProfileIdProvider);
       final core = ref.read(coreHandlerProvider);
       final prober = SmartAnchorProber(
+        onNativeCheck: (result, check) {
+          if (!ref.mounted || profileChanged) return;
+          final expected = state.metadataByProxy[result.proxyName]?.egressIp;
+          if (expected == null || expected != result.egressIp) return;
+          if (check.ip != null && check.ip != expected) return;
+          final at = check.checkedAt?.millisecondsSinceEpoch;
+          if (at == null) return;
+          final verdict = switch (result.reason) {
+            ServiceAccessReason.accessible => LinkVerdict.success,
+            ServiceAccessReason.networkFailed => LinkVerdict.networkFailure,
+            _ => null,
+          };
+          if (verdict == null) return;
+          _quality.record(
+            (
+              profile: profile,
+              service: result.serviceId,
+              node: result.proxyName,
+              ip: expected,
+            ),
+            at: at,
+            now: DateTime.now().millisecondsSinceEpoch,
+            verdict: verdict,
+            latencyMs: check.delay,
+          );
+        },
         egressLookup: (_) async => null,
-        geoLookup:
-            ({
-              required ip,
-              required proxyName,
-              required entryServer,
-              required wafPass,
-            }) async => null,
+        geoLookup: ({
+          required ip,
+          required proxyName,
+          required entryServer,
+          required wafPass,
+        }) async => null,
         serviceCheckLookup: (name, targets) => checkServices(
           core,
           proxyName: name,
@@ -513,11 +602,8 @@ class SmartAnchor extends _$SmartAnchor {
       final prober = SmartAnchorProber(
         egressLookup: (name) async =>
             parseOutboundIp(await lookupOutboundIp(core, name)),
-        serviceCheckLookup: (name, targets) async => checkServices(
-          core,
-          proxyName: name,
-          targets: targets,
-        ),
+        serviceCheckLookup: (name, targets) async =>
+            checkServices(core, proxyName: name, targets: targets),
         geoLookup: geoLookupFromService(geoService),
         wafLookup: (name) async {
           OutboundIpResult? result;

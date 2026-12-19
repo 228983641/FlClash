@@ -402,8 +402,9 @@ class ProxiesAction extends _$ProxiesAction {
       // transport error says nothing about the target and must not block a
       // later retry.
       if (group != null && error is CoreMethodException) {
-        _rejectedSwitchTargets['$groupName\x00$proxyName'] =
-            _memberSignature(memberNames);
+        _rejectedSwitchTargets['$groupName\x00$proxyName'] = _memberSignature(
+          memberNames,
+        );
       }
       profilesAction.updateCurrentSelectedMap(groupName, rollbackName);
       sync.selectEnded(groupName, null);
@@ -888,14 +889,21 @@ class ProxiesAction extends _$ProxiesAction {
         delays: delays,
       );
       final currentAccess = decision.accessByProxy[currentName];
-      final currentReason = currentAccess?.reason;
+      final currentReason = currentAccess?.borrowedFrom == null
+          ? currentAccess?.reason
+          : null;
       final target = _failoverGuard.noteResult(
         serviceId: service.serviceId,
         currentName: currentName,
         reason: currentReason,
         preferred: decision.decision.qualified,
         fallback: decision.decision.fallback,
-        accessByProxy: decision.accessByProxy,
+        accessByProxy: {
+          for (final entry in decision.accessByProxy.entries)
+            if (smart.metadataByProxy[entry.key]?.egressIp ==
+                entry.value.egressIp)
+              entry.key: entry.value,
+        },
         nowMs: nowMs,
         probeAtMs: currentAccess?.checkedAt,
       );
@@ -929,7 +937,7 @@ class ProxiesAction extends _$ProxiesAction {
       if (target != null) {
         final next = target.name;
         final switchReason = target.isFallback
-            ? 'auto-failover-unprobed'
+            ? 'auto-failover-verified-fallback'
             : currentReason?.name ?? 'unknown';
         if (!names.contains(next)) {
           commonPrint.log(

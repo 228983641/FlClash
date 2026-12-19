@@ -229,13 +229,12 @@ typedef CoreServiceCheckLookup =
       List<ServiceTarget> targets,
     );
 
-typedef GeoLookup =
-    Future<NodeMetadataCache?> Function({
-      required String ip,
-      required String proxyName,
-      required String entryServer,
-      required bool wafPass,
-    });
+typedef GeoLookup = Future<NodeMetadataCache?> Function({
+  required String ip,
+  required String proxyName,
+  required String entryServer,
+  required bool wafPass,
+});
 
 typedef WafLookup = Future<bool> Function(String proxyName);
 
@@ -245,12 +244,14 @@ class SmartAnchorProber {
     required this.serviceCheckLookup,
     required this.geoLookup,
     this.wafLookup,
+    this.onNativeCheck,
   });
 
   final EgressLookup egressLookup;
   final CoreServiceCheckLookup serviceCheckLookup;
   final GeoLookup geoLookup;
   final WafLookup? wafLookup;
+  final void Function(ServiceAccessResult, ServiceCheck)? onNativeCheck;
 
   Future<ProbeOutcome> probeNode({
     required String proxyName,
@@ -317,13 +318,15 @@ class SmartAnchorProber {
       final checks = await serviceCheckLookup(proxyName, targets.toList());
       for (final entry in checks.entries) {
         for (final serviceId in nativeByTarget[entry.key] ?? const <String>[]) {
-          access[serviceId] = accessResultFromStatus(
+          final result = accessResultFromStatus(
             serviceId: serviceId,
             proxyName: proxyName,
             egressIp: egressIp,
             status: entry.value.status,
             checkedAt: entry.value.checkedAt?.millisecondsSinceEpoch ?? nowMs,
           );
+          access[serviceId] = result;
+          onNativeCheck?.call(result, entry.value);
         }
         final borrowers =
             borrowersByTarget[entry.key] ?? const <String, String>{};
