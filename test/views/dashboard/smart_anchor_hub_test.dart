@@ -87,10 +87,10 @@ void main() {
     ).first;
     final history = find.descendant(
       of: hub,
-      matching: find.textContaining('Lab record'),
+      matching: find.textContaining(RegExp(r'Lab record\s+lab-node')),
     );
-    await tester.scrollUntilVisible(history.first, 100, scrollable: scrollable);
-    expect(history, findsWidgets);
+    await tester.scrollUntilVisible(history, 100, scrollable: scrollable);
+    expect(history.hitTestable(), findsOneWidget);
     final settings = find.descendant(
       of: hub,
       matching: find.text('Smart anchor settings'),

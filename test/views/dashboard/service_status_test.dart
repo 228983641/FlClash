@@ -313,9 +313,16 @@ void main() {
       100,
       scrollable: find.descendant(of: details, matching: find.byType(Scrollable)).first,
     );
-    await tester.tap(hidden);
+    expect(hidden.hitTestable(), findsOneWidget);
+    asked.clear();
+    await tester.tap(
+      find.descendant(of: details, matching: find.byTooltip('Check all')),
+    );
     await tester.pumpAndSettle();
-    expect(asked.last, ServiceTarget.github.id);
+    expect(
+      asked,
+      unorderedEquals(ServiceTarget.values.map((target) => target.id)),
+    );
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
 
@@ -1009,7 +1016,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(asked, ['claude', 'google']);
+    expect(asked, ['claude', 'google', 'youtube', 'chatgpt']);
     expect(
       tester.getCenter(tile(ServiceTarget.claude)).dx,
       lessThan(tester.getCenter(tile(ServiceTarget.google)).dx),
