@@ -520,7 +520,8 @@ void main() {
         expect(quality.top, moreOrLessEquals(type.top));
         expect(quality.left, greaterThan(type.right));
         expect(quality.right, lessThanOrEqualTo(row.right + 0.01));
-        expect(type.height, shrinks ? lessThan(23) : moreOrLessEquals(24));
+        // Permit subpixel fitting from the test font on desktop runners.
+        expect(type.height, shrinks ? lessThan(23) : closeTo(24, 0.5));
         expect(tester.takeException(), isNull);
       });
     }
@@ -1130,7 +1131,9 @@ void main() {
           child: _card(),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(commonDuration);
+      await tester.pump();
       final route = containerOf(tester).read(routeTrackerProvider.notifier)
           as _MutableRoute;
       final ips = ipsOf(tester);
@@ -1141,8 +1144,12 @@ void main() {
       expect(lookups, [_ip]);
 
       final secondRoute = _checkedRoute.copyWith(routeVersion: 2, proxied: true);
+      // Pending and disconnected states animate indefinitely. Advance a
+      // bounded frame sequence instead of waiting for no scheduled frames.
       route.replace(secondRoute);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(commonDuration);
+      await tester.pump();
       expect(find.text(_ip), findsNothing);
       expect(_flag('GB'), findsNothing);
       expect(find.text('Checking rule-route exit'), findsOneWidget);
@@ -1153,7 +1160,9 @@ void main() {
         ip: '192.0.2.22',
         measurement: (observedAt: DateTime(2026, 1, 1), responseDelayMs: 999),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(commonDuration);
+      await tester.pump();
       expect(find.text('192.0.2.22'), findsNothing);
       expect(find.text('999 ms'), findsNothing);
       expect(lookups, [_ip]);
@@ -1169,7 +1178,9 @@ void main() {
           proxied: true,
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(commonDuration);
+      await tester.pump();
       expect(find.text(secondIp), findsOneWidget);
       expect(find.text('Rule-route probe'), findsOneWidget);
       expect(find.text('42 ms'), findsOneWidget);
@@ -1177,7 +1188,9 @@ void main() {
       expect(lookups, [_ip, secondIp]);
 
       route.replace(secondRoute.copyWith(synced: false, live: false));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(commonDuration);
+      await tester.pump();
       expect(find.text('Waiting for route'), findsOneWidget);
       expect(find.text(secondIp), findsNothing);
       expect(find.text('42 ms'), findsNothing);
