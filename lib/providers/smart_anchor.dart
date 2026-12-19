@@ -263,12 +263,14 @@ class SmartAnchor extends _$SmartAnchor {
     required String serviceId,
     required String? primaryName,
     required Iterable<String> routeNames,
+    bool preserveOrder = false,
   }) => buildRouteRankSnapshot(
     smart: state,
     profileId: ref.read(currentProfileIdProvider),
     serviceId: serviceId,
     primaryName: primaryName,
     routeNames: routeNames,
+    preserveOrder: preserveOrder,
     observedSinceMs: _routeObservationStartMs,
     quality: (name) => _verifiedRouteQuality.summary(
       (

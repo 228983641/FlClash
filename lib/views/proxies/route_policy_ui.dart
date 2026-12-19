@@ -97,12 +97,13 @@ ProxyRouteProjection projectProxyRoutes(
           .firstOrNull
           ?.serviceId ??
       '';
+  final recommended = serviceId.isNotEmpty;
   final filter = input.routeTypePreferenceFor(profileId);
   final original = originalGroup ?? group;
   final visible = {for (final item in group.all) item.name: item};
   final orderedLeaves = <String>{
     for (final item in original.all)
-      if (visible.containsKey(item.name) && !_isControl(item)) item.name,
+      if (recommended && visible.containsKey(item.name) && !_isControl(item)) item.name,
     for (final item in group.all)
       if (!_isControl(item)) item.name,
   };
@@ -114,6 +115,7 @@ ProxyRouteProjection projectProxyRoutes(
     serviceId: serviceId,
     primaryName: primaryName,
     routeNames: orderedLeaves,
+    preserveOrder: !recommended,
   );
   final activeExcluded = filter != RouteTypePreference.all &&
       primaryName != null &&
@@ -122,16 +124,31 @@ ProxyRouteProjection projectProxyRoutes(
         primaryName: primaryName,
         routeNames: [primaryName],
       ).isEmpty;
-  final rowByName = {for (final row in rows) row.name: row};
+  final renderedNames = {for (final row in rows) row.name};
+  final rowByName = {
+    for (final row in rows)
+      if (recommended ||
+          row.type != VerifiedRouteType.unknown ||
+          (row.city?.isNotEmpty ?? false) ||
+          (row.adminRegion?.isNotEmpty ?? false) ||
+          (row.countryCode?.isNotEmpty ?? false) ||
+          row.latencyMs != null ||
+          row.successRate != null)
+        row.name: row,
+  };
   return ProxyRouteProjection(
     group: group.copyWith(all: [
-      for (final row in rows)
-        if (visible[row.name] case final Proxy item) item,
-      for (final item in group.all)
-        if (_isControl(item)) item,
+      if (recommended) ...[
+        for (final row in rows)
+          if (visible[row.name] case final Proxy item) item,
+        for (final item in group.all)
+          if (_isControl(item)) item,
+      ] else
+        for (final item in group.all)
+          if (_isControl(item) || renderedNames.contains(item.name)) item,
     ]),
     rows: rowByName,
-    recommended: serviceId.isNotEmpty,
+    recommended: recommended,
     activeExcluded: activeExcluded,
     noVerifiedMatch: filter != RouteTypePreference.all &&
         orderedLeaves.isNotEmpty && rows.isEmpty,

@@ -46,6 +46,40 @@ List<RouteRankRow> _rows(SmartAnchorInput input, {int profileId = 1}) =>
     );
 
 void main() {
+  test('display-only order respects feed order and distances follow it', () {
+    final input = SmartAnchorInput(
+      metadataByProxy: {
+        'far': _meta('far', 'residential', 14),
+        'near': _meta('near', 'residential', 11),
+        'current': _meta('current', 'hosting', 10),
+      },
+    );
+    final rows = buildRouteRankSnapshot(
+      smart: input,
+      profileId: 1,
+      serviceId: '',
+      primaryName: 'current',
+      routeNames: ['far', 'unknown', 'near', 'current'],
+      quality: (_) => (samples: 0, successRate: null, latencyVariationMs: null),
+      observedSinceMs: _epoch,
+      preserveOrder: true,
+      now: _now,
+    );
+    expect(rows.map((r) => r.name).toList(), [
+      'far',
+      'unknown',
+      'near',
+      'current',
+    ]);
+    expect(rows.take(3).map((r) => r.distanceFromPreviousKm).toList(), [
+      null,
+      null,
+      null,
+    ]);
+    expect(rows.last.isCurrent, isTrue);
+    expect(rows.last.distanceFromPreviousKm, greaterThan(1));
+  });
+
   test(
     'per-profile category survives storage and keeps legacy defaults',
     () async {

@@ -42,6 +42,7 @@ List<RouteRankRow> buildRouteRankSnapshot({
   required DateTime now,
   int? observedSinceMs,
   int? Function(String)? latency,
+  bool preserveOrder = false,
 }) {
   final names = routeNames.where((name) => name.isNotEmpty).toSet();
   final nowMs = now.millisecondsSinceEpoch;
@@ -136,21 +137,22 @@ List<RouteRankRow> buildRouteRankSnapshot({
     return a.compareTo(b);
   }
 
-  entries.sort((a, b) {
-    if (a.name == primaryName) return -1;
-    if (b.name == primaryName) return 1;
-    if (a.qualified != b.qualified) return a.qualified ? -1 : 1;
-    final reliability = compareKnown(
-      a.successRate == null ? null : -a.successRate!,
-      b.successRate == null ? null : -b.successRate!,
-    );
-    if (reliability != 0) return reliability;
-    final distance = compareKnown(a.distance, b.distance);
-    if (distance != 0) return distance;
-    final delay = compareKnown(a.latency, b.latency);
-    if (delay != 0) return delay;
-    return a.name.compareTo(b.name);
-  });
+  if (!preserveOrder)
+    entries.sort((a, b) {
+      if (a.name == primaryName) return -1;
+      if (b.name == primaryName) return 1;
+      if (a.qualified != b.qualified) return a.qualified ? -1 : 1;
+      final reliability = compareKnown(
+        a.successRate == null ? null : -a.successRate!,
+        b.successRate == null ? null : -b.successRate!,
+      );
+      if (reliability != 0) return reliability;
+      final distance = compareKnown(a.distance, b.distance);
+      if (distance != 0) return distance;
+      final delay = compareKnown(a.latency, b.latency);
+      if (delay != 0) return delay;
+      return a.name.compareTo(b.name);
+    });
   GeoPoint? previous;
   return List.unmodifiable(
     entries.map((entry) {
