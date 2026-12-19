@@ -3,7 +3,7 @@ name: fork-build
 on:
   workflow_dispatch:
   push:
-    branches: [smart-anchor-pre97-validation]
+    branches: [smart-anchor-pre97-validation, smart-anchor-pre97-policy-validation]
 
 permissions:
   contents: read
@@ -85,7 +85,7 @@ jobs:
           flutter pub get
 
       - name: Validate smart-anchor quality on preview
-        if: matrix.platform == 'android' && github.ref_name == 'smart-anchor-pre97-validation'
+        if: matrix.platform == 'android' && (github.ref_name == 'smart-anchor-pre97-validation' || github.ref_name == 'smart-anchor-pre97-policy-validation')
         run: |
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev
