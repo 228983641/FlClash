@@ -256,79 +256,88 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('first four follow configured order and details keep every service', (
-    tester,
-  ) async {
-    final asked = <String>[];
-    answer((params) {
-      asked.addAll(params.names);
-      return [
-        for (final id in params.names)
-          _item(
-            id,
-            id == 'google' || id == 'github'
-                ? ServiceProbeStatus.unsupportedRegion
-                : ServiceProbeStatus.available,
-            delay: 23,
+  testWidgets(
+    'first four follow configured order and details keep every service',
+    (tester) async {
+      final asked = <String>[];
+      answer((params) {
+        asked.addAll(params.names);
+        return [
+          for (final id in params.names)
+            _item(
+              id,
+              id == 'google' || id == 'github'
+                  ? ServiceProbeStatus.unsupportedRegion
+                  : ServiceProbeStatus.available,
+              delay: 23,
+            ),
+        ];
+      });
+      await tester.pumpWidget(
+        app(
+          settings: const AppSettingProps(
+            serviceOrder: ['claude', 'google', 'netflix', 'gemini', 'github'],
           ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const shown = [
+        ServiceTarget.claude,
+        ServiceTarget.google,
+        ServiceTarget.netflix,
+        ServiceTarget.gemini,
       ];
-    });
-    await tester.pumpWidget(
-      app(settings: const AppSettingProps(
-        serviceOrder: ['claude', 'google', 'netflix', 'gemini', 'github'],
-      )),
-    );
-    await tester.pumpAndSettle();
+      expect(asked, unorderedEquals(shown.map((target) => target.id)));
+      final positions = [
+        for (final target in shown) tester.getTopLeft(tile(target)),
+      ];
+      expect(positions[0].dy, positions[1].dy);
+      expect(positions[0].dx, lessThan(positions[1].dx));
+      expect(positions[1].dy, lessThan(positions[2].dy));
+      expect(positions[2].dy, positions[3].dy);
+      expect(positions[2].dx, lessThan(positions[3].dx));
+      expect(tile(ServiceTarget.github), findsNothing);
+      expect(find.text('Region not supported'), findsOneWidget);
+      expect(find.text('1 issue'), findsOneWidget);
 
-    const shown = [
-      ServiceTarget.claude,
-      ServiceTarget.google,
-      ServiceTarget.netflix,
-      ServiceTarget.gemini,
-    ];
-    expect(asked, unorderedEquals(shown.map((target) => target.id)));
-    final positions = [for (final target in shown) tester.getTopLeft(tile(target))];
-    expect(positions[0].dy, positions[1].dy);
-    expect(positions[0].dx, lessThan(positions[1].dx));
-    expect(positions[1].dy, lessThan(positions[2].dy));
-    expect(positions[2].dy, positions[3].dy);
-    expect(positions[2].dx, lessThan(positions[3].dx));
-    expect(tile(ServiceTarget.github), findsNothing);
-    expect(find.text('Region not supported'), findsOneWidget);
-    expect(find.text('1 issue'), findsOneWidget);
+      await tester.tap(find.byType(ServiceStatusCard));
+      await tester.pumpAndSettle();
+      final details = find.byType(ServiceStatusSheet);
+      final list = tester.widget<SliverPrismList>(
+        find.descendant(of: details, matching: find.byType(SliverPrismList)),
+      );
+      expect(list.itemCount, ServiceTarget.values.length);
+      final hidden = find.descendant(
+        of: details,
+        matching: find.text(ServiceTarget.github.label),
+      );
+      final detailsScroll = find
+          .descendant(of: details, matching: find.byType(Scrollable))
+          .first;
+      await tester.scrollUntilVisible(hidden, 100, scrollable: detailsScroll);
+      await tester.pumpAndSettle();
+      expect(hidden, findsOneWidget);
+      expect(
+        tester.getRect(detailsScroll).overlaps(tester.getRect(hidden)),
+        isTrue,
+      );
+      asked.clear();
+      await tester.tap(
+        find.descendant(of: details, matching: find.byTooltip('Check all')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        asked,
+        unorderedEquals(ServiceTarget.values.map((target) => target.id)),
+      );
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(ServiceStatusCard));
-    await tester.pumpAndSettle();
-    final details = find.byType(ServiceStatusSheet);
-    final list = tester.widget<SliverPrismList>(
-      find.descendant(of: details, matching: find.byType(SliverPrismList)),
-    );
-    expect(list.itemCount, ServiceTarget.values.length);
-    final hidden = find.descendant(
-      of: details,
-      matching: find.text(ServiceTarget.github.label),
-    );
-    await tester.scrollUntilVisible(
-      hidden,
-      100,
-      scrollable: find.descendant(of: details, matching: find.byType(Scrollable)).first,
-    );
-    expect(hidden.hitTestable(), findsOneWidget);
-    asked.clear();
-    await tester.tap(
-      find.descendant(of: details, matching: find.byTooltip('Check all')),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      asked,
-      unorderedEquals(ServiceTarget.values.map((target) => target.id)),
-    );
-    await tester.tap(find.byTooltip('Close'));
-    await tester.pumpAndSettle();
-
-    expect(tile(ServiceTarget.github), findsNothing);
-    expect(find.text('2 issues'), findsOneWidget);
-  });
+      expect(tile(ServiceTarget.github), findsNothing);
+      expect(find.text('2 issues'), findsOneWidget);
+    },
+  );
 
   Rect cellOf(WidgetTester tester, ServiceTarget target) => tester.getRect(
     find.descendant(of: tile(target), matching: find.byType(DashboardBlock)),
@@ -353,46 +362,50 @@ void main() {
     expect(cellOf(tester, third).width, rowWidth(tester));
   });
 
-  testWidgets('a narrow desktop card shows four concise rows and its issue count', (
-    tester,
-  ) async {
-    final asked = <String>[];
-    answer((params) {
-      asked.addAll(params.names);
-      return [
-        for (final name in params.names)
-          _item(name, ServiceProbeStatus.unsupportedRegion),
-      ];
-    });
-    final [first, second, third, fourth, ...] = ServiceTarget.values;
-    await tester.pumpWidget(
-      app(
-        width: 212,
-        density: DashboardDensity.standard,
-        body: const ServiceStatusCard(columns: 1),
-      ),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'a narrow desktop card shows four concise rows and its issue count',
+    (tester) async {
+      final asked = <String>[];
+      answer((params) {
+        asked.addAll(params.names);
+        return [
+          for (final name in params.names)
+            _item(name, ServiceProbeStatus.unsupportedRegion),
+        ];
+      });
+      final [first, second, third, fourth, ...] = ServiceTarget.values;
+      await tester.pumpWidget(
+        app(
+          width: 212,
+          density: DashboardDensity.standard,
+          body: const ServiceStatusCard(columns: 1),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(asked, unorderedEquals(shownIds));
-    final cells = [
-      for (final target in [first, second, third, fourth]) cellOf(tester, target),
-    ];
-    for (final cell in cells) {
-      expect(cell.left, cells.first.left);
-      expect(cell.width, rowWidth(tester));
-    }
-    for (var i = 1; i < cells.length; i++) {
-      expect(cells[i].top, greaterThan(cells[i - 1].top));
-    }
-    expect(
-      cells.last.bottom,
-      lessThanOrEqualTo(tester.getBottomLeft(find.byType(ServiceStatusCard)).dy),
-    );
-    expect(find.byTooltip('Check all'), findsNothing);
-    expect(find.byTooltip('4 issues'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      expect(asked, unorderedEquals(shownIds));
+      final cells = [
+        for (final target in [first, second, third, fourth])
+          cellOf(tester, target),
+      ];
+      for (final cell in cells) {
+        expect(cell.left, cells.first.left);
+        expect(cell.width, rowWidth(tester));
+      }
+      for (var i = 1; i < cells.length; i++) {
+        expect(cells[i].top, greaterThan(cells[i - 1].top));
+      }
+      expect(
+        cells.last.bottom,
+        lessThanOrEqualTo(
+          tester.getBottomLeft(find.byType(ServiceStatusCard)).dy,
+        ),
+      );
+      expect(find.byTooltip('Check all'), findsNothing);
+      expect(find.byTooltip('4 issues'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('a desktop card grows a single row of services into tiles', (
     tester,
