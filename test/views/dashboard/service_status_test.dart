@@ -346,7 +346,7 @@ void main() {
     expect(cellOf(tester, third).width, rowWidth(tester));
   });
 
-  testWidgets('a narrow desktop card stacks two services under a bare title', (
+  testWidgets('a narrow desktop card shows four concise rows and its issue count', (
     tester,
   ) async {
     final asked = <String>[];
@@ -357,7 +357,7 @@ void main() {
           _item(name, ServiceProbeStatus.unsupportedRegion),
       ];
     });
-    final [first, second, ...] = ServiceTarget.values;
+    final [first, second, third, fourth, ...] = ServiceTarget.values;
     await tester.pumpWidget(
       app(
         width: 212,
@@ -367,12 +367,23 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(asked, unorderedEquals(shownIds.take(2)));
-    expect(cellOf(tester, first).left, cellOf(tester, second).left);
-    expect(cellOf(tester, second).top, greaterThan(cellOf(tester, first).top));
-    expect(cellOf(tester, first).width, rowWidth(tester));
+    expect(asked, unorderedEquals(shownIds));
+    final cells = [
+      for (final target in [first, second, third, fourth]) cellOf(tester, target),
+    ];
+    for (final cell in cells) {
+      expect(cell.left, cells.first.left);
+      expect(cell.width, rowWidth(tester));
+    }
+    for (var i = 1; i < cells.length; i++) {
+      expect(cells[i].top, greaterThan(cells[i - 1].top));
+    }
+    expect(
+      cells.last.bottom,
+      lessThanOrEqualTo(tester.getBottomLeft(find.byType(ServiceStatusCard)).dy),
+    );
     expect(find.byTooltip('Check all'), findsNothing);
-    expect(find.byType(DashboardChip), findsNothing);
+    expect(find.byTooltip('4 issues'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1103,7 +1114,7 @@ void main() {
 
     columns.value = 1;
     await tester.pumpAndSettle();
-    expect(marked, findsNWidgets(2));
+    expect(marked, findsNWidgets(4));
   });
 
   testWidgets('the last enabled service cannot be turned off', (tester) async {

@@ -69,10 +69,9 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
     final density = DashboardDensityScope.of(context);
     final mobile = !density.isDesktop;
     final appLocalizations = context.appLocalizations;
-    // The regular card shows two rows of two. The standard fixed-height
-    // one-column variant keeps two rows; all enabled entries stay in details.
+    // Both layouts show the first four in the configured order.
+    const shownCount = 4;
     final stacked = widget.columns == 1;
-    final shownCount = stacked ? 2 : 4;
     final enabled = ref.watch(enabledServiceTargetsProvider);
     final shown = enabled.take(shownCount).toList();
     _syncShown(shown.toSet(), shownCount);
@@ -125,6 +124,14 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
             chevron: mobile,
             trailing: [
               if (!stacked) ?verdict,
+              if (stacked && problems > 0)
+                Tooltip(
+                  message: appLocalizations.serviceAbnormalCount(problems),
+                  child: DashboardChip(
+                    label: '$problems',
+                    tone: DashboardChipTone.warn,
+                  ),
+                ),
               if (!mobile)
                 Transform.translate(
                   offset: const Offset(8, 0),
@@ -146,8 +153,36 @@ class _ServiceStatusCardState extends ConsumerState<ServiceStatusCard> {
                 ),
             ],
           ),
-          if (mobile) const SizedBox(height: 12) else const Spacer(),
-          grid,
+          if (mobile || !stacked) ...[
+            if (mobile) const SizedBox(height: 12) else const Spacer(),
+            grid,
+          ] else
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final gap = 3 * scale;
+                  final rowCount = services.length;
+                  final gaps = rowCount > 1 ? (rowCount - 1) * gap : 0.0;
+                  final available = rowCount == 0
+                      ? 0.0
+                      : (constraints.maxHeight - gaps) / rowCount;
+                  // Four readable rows fit the normal fixed-height layout.
+                  // At extreme zoom keep minimum readable rows and scroll.
+                  final height = available.clamp(24 * scale, 46 * scale).toDouble();
+                  return SingleChildScrollView(
+                    primary: false,
+                    child: _ServiceGrid(
+                      services: services,
+                      columns: 1,
+                      fill: false,
+                      cellHeight: height,
+                      gap: gap,
+                      concise: true,
+                    ),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );
@@ -161,6 +196,7 @@ class _ServiceGrid extends StatelessWidget {
     required this.fill,
     required this.cellHeight,
     required this.gap,
+    this.concise = false,
   });
 
   final List<ServiceStatusEntry> services;
@@ -170,6 +206,7 @@ class _ServiceGrid extends StatelessWidget {
   final bool fill;
   final double cellHeight;
   final double gap;
+  final bool concise;
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +239,11 @@ class _ServiceGrid extends StatelessWidget {
             children: [
               for (final service in services.skip(start).take(columns))
                 Expanded(
-                  child: _ServiceCell(service: service, height: cellHeight),
+                  child: _ServiceCell(
+                    service: service,
+                    height: cellHeight,
+                    concise: concise,
+                  ),
                 ),
             ],
           ),
@@ -216,6 +257,7 @@ class _ServiceCell extends StatelessWidget {
     required this.service,
     required this.height,
     this.tile = false,
+    this.concise = false,
   });
 
   static const _inset = 7.0;
@@ -227,6 +269,7 @@ class _ServiceCell extends StatelessWidget {
   final double height;
 
   final bool tile;
+  final bool concise;
 
   @override
   Widget build(BuildContext context) {
@@ -248,7 +291,7 @@ class _ServiceCell extends StatelessWidget {
           ? SkeletonText(width: 44, style: status)
           : Text(
               label,
-              maxLines: 2,
+              maxLines: concise ? 1 : 2,
               overflow: TextOverflow.ellipsis,
               style: status,
             ),
@@ -287,7 +330,19 @@ class _ServiceCell extends StatelessWidget {
                     spacing: 8,
                     children: [
                       badge,
-                      Expanded(child: text),
+                      if (concise)
+                        Expanded(
+                          flex: 3,
+                          child: ExcludeSemantics(
+                            child: Text(
+                              service.target.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: DashboardText.label(context),
+                            ),
+                          ),
+                        ),
+                      Expanded(flex: concise ? 4 : 1, child: text),
                     ],
                   ),
                 ),
